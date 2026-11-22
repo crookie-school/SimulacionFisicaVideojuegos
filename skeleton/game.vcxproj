@@ -261,8 +261,15 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="App\Practica5\EscenaJoints.cpp" />
+    <ClCompile Include="App\Practica5\GravedadSR.cpp" />
+    <ClCompile Include="App\Practica5\SistemaSolidoRigido.cpp" />
+    <ClCompile Include="App\Practica5\SolidoRigido.cpp" />
+    <ClCompile Include="App\Practica5\TorbellinoSR.cpp" />
+    <ClCompile Include="App\Practica5\VientoSR.cpp" />
     <ClCompile Include="App\Vehicle\Car.cpp" />
     <ClCompile Include="App\Vehicle\Engine.cpp" />
+    <ClCompile Include="App\Practica5\ExplosionSR.cpp" />
     <ClCompile Include="Framework\BaseApplication.cpp" />
     <ClCompile Include="ImGui\imgui.cpp" />
     <ClCompile Include="ImGui\imgui_demo.cpp" />
@@ -287,15 +294,27 @@
     <ClCompile Include="App\Vehicle\Wheel.cpp" />
     <ClCompile Include="Framework\ResourceLoader\Model.cpp" />
     <ClCompile Include="Framework\ResourceLoader\Texture.cpp" />
+    <ClCompile Include="App\Practica5\MuelleSR.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="App\ForceGenerator.h" />
+    <ClInclude Include="App\Practica5\EscenaJoints.h" />
+    <ClInclude Include="App\Practica5\GeneradorFuerzaSR.h" />
+    <ClInclude Include="App\Practica5\GravedadSR.h" />
+    <ClInclude Include="App\Practica5\RegistroFuerzasSR.hpp" />
+    <ClInclude Include="App\Practica5\SistemaSolidoRigido.h" />
+    <ClInclude Include="App\Practica5\SolidoRigido.h" />
+    <ClInclude Include="App\Practica5\TorbellinoSR.h" />
+    <ClInclude Include="App\Practica5\VientoSR.h" />
     <ClInclude Include="App\SceneObstacle.h" />
+    <ClInclude Include="App\Scenes\EjerciciosCuaterniones.h" />
+    <ClInclude Include="App\Scenes\EscenaSolidosRigidos.h" />
     <ClInclude Include="App\Scenes\ProyectoFinal_Scene.h" />
     <ClInclude Include="App\Vehicle\Car.h" />
     <ClInclude Include="App\Vehicle\Engine.h" />
+    <ClInclude Include="App\Practica5\ExplosionSR.h" />
     <ClInclude Include="Framework\BaseApplication.h" />
     <ClInclude Include="App\Scenes\EmptyScene.h" />
-    <ClInclude Include="App\ForceGenerator.h" />
     <ClInclude Include="Framework\ResourceLoader\ModelLibrary.h" />
     <ClInclude Include="Framework\ResourceLoader\stb_image.h" />
     <ClInclude Include="Framework\ResourceLoader\tiny_obj_loader.h" />
@@ -328,6 +347,7 @@
     <ClInclude Include="Framework\Input.h" />
     <ClInclude Include="Framework\ResourceLoader\Model.h" />
     <ClInclude Include="Framework\ResourceLoader\Texture.h" />
+    <ClInclude Include="App\Practica5\MuelleSR.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

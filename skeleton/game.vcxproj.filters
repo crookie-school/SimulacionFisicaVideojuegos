@@ -27,6 +27,14 @@
     <ClCompile Include="Framework\Input.cpp" />
     <ClCompile Include="Framework\ResourceLoader\Model.cpp" />
     <ClCompile Include="Framework\ResourceLoader\Texture.cpp" />
+    <ClCompile Include="App\Practica5\SolidoRigido.cpp" />
+    <ClCompile Include="App\Practica5\EscenaJoints.cpp" />
+    <ClCompile Include="App\Practica5\GravedadSR.cpp" />
+    <ClCompile Include="App\Practica5\SistemaSolidoRigido.cpp" />
+    <ClCompile Include="App\Practica5\TorbellinoSR.cpp" />
+    <ClCompile Include="App\Practica5\VientoSR.cpp" />
+    <ClCompile Include="App\Practica5\MuelleSR.cpp" />
+    <ClCompile Include="App\Practica5\ExplosionSR.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ImGui\imconfig.h" />
@@ -40,7 +48,6 @@
     <ClInclude Include="ImGui\imstb_truetype.h" />
     <ClInclude Include="Framework\BaseApplication.h" />
     <ClInclude Include="App\Scenes\EmptyScene.h" />
-    <ClInclude Include="App\ForceGenerator.h" />
     <ClInclude Include="App\Scenes\P1_Scene.h" />
     <ClInclude Include="App\Scenes\P2_Scene.h" />
     <ClInclude Include="App\Scenes\P3_Scene.h" />
@@ -68,6 +75,19 @@
     <ClInclude Include="Framework\ResourceLoader\Model.h" />
     <ClInclude Include="Framework\ResourceLoader\Texture.h" />
     <ClInclude Include="App\SceneObstacle.h" />
+    <ClInclude Include="App\Scenes\EscenaSolidosRigidos.h" />
+    <ClInclude Include="App\Scenes\EjerciciosCuaterniones.h" />
+    <ClInclude Include="App\Practica5\SolidoRigido.h" />
+    <ClInclude Include="App\Practica5\EscenaJoints.h" />
+    <ClInclude Include="App\Practica5\GeneradorFuerzaSR.h" />
+    <ClInclude Include="App\Practica5\GravedadSR.h" />
+    <ClInclude Include="App\Practica5\RegistroFuerzasSR.hpp" />
+    <ClInclude Include="App\Practica5\SistemaSolidoRigido.h" />
+    <ClInclude Include="App\Practica5\TorbellinoSR.h" />
+    <ClInclude Include="App\Practica5\VientoSR.h" />
+    <ClInclude Include="App\Practica5\MuelleSR.h" />
+    <ClInclude Include="App\Practica5\ExplosionSR.h" />
+    <ClInclude Include="App\ForceGenerator.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Render">

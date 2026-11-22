@@ -150,6 +150,11 @@ physx::PxRigidStatic* Physics::createStaticRigidbody(const physx::PxTransform& t
 
 physx::PxShape* Physics::createShape(const physx::PxGeometry& geom, physx::PxMaterial* mat)
 {
+	if (!mat)
+	{
+		mat = physics->createMaterial(0.5, 0.5, 0.5);
+	}
+
 	return physics->createShape(geom, *mat);
 }
 
