@@ -8,12 +8,7 @@
 #include <iostream>
 
 #include "../Vehicle/Car.h"
-#include "../SceneObstacle.h"
-
-static constexpr int FR_WHEEL = 0;
-static constexpr int FL_WHEEL = 1;
-static constexpr int BR_WHEEL = 2;
-static constexpr int BL_WHEEL = 3;
+#include "../Map.h"
 
 class ProyectoFinal_Scene :
     public Scene
@@ -51,7 +46,7 @@ public:
         engineDesc.differentialRatio = 3.42f;
         engineDesc.transmissionEfficieny = 0.7f;
         engineDesc.gears = { -2.9, 2.66, 1.78, 1.3, 1.0, 0.74, 0.5 };
-        engineDesc.RPMtoTorqueCurve = { {1000, 225}, {1500, 300}, { 2000, 425 }, {3000, 550}, {6000, 550}, {7000, 450} };
+        engineDesc.RPMtoTorqueCurve = { {1000, 190}, {1500, 210}, { 2000, 230 }, {3000, 250}, {4500, 250}, {6000, 170} };
         engineDesc.idleRPM = 1000.f;
 
         CarDesc carDesc;
@@ -60,43 +55,12 @@ public:
         car = new Car({ 0.f, 5.f, 0.f }, "Assets/sedan-sports.obj", carDesc, engineDesc, wheelDesc);
         car->changeGear(1);
 
-        // Escenario
-        Model& roadStraightLongMidModel = ModelLibrary::get().addModel("Assets/roadStraightLongMid.obj");
-        Model& roadRampModel = ModelLibrary::get().addModel("Assets/roadRampLongWall.obj");
-        Model& coneModel = ModelLibrary::get().addModel("Assets/cone.obj");
-
-        physx::PxRigidStatic* roadStraight = Physics::get().createStaticRigidbody(physx::PxTransform(physx::PxVec3(0.f, 0.f, 0.f)));
-        physx::PxShape* roadStraightShape;
-        physx::PxTriangleMeshGeometry triGeom;
-        triGeom.triangleMesh = Physics::get().cookMesh(roadStraightLongMidModel, "roadStraightLongMid");
-        triGeom.scale = physx::PxMeshScale(4.f);
-        roadStraightShape = Physics::get().createShape(triGeom, floorMat);
-        roadStraightShape->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, true);
-        roadStraight->attachShape(*roadStraightShape);
-        roadStraightShape->release();
-        escenario.push_back({ roadStraightLongMidModel, roadStraight});
-
-        physx::PxRigidStatic* ramp = Physics::get().createStaticRigidbody(physx::PxTransform(physx::PxVec3(0.f, 0.f, -10.f), physx::PxQuat(physx::PxPi, { 0, 1, 0 })));
-        physx::PxShape* rampShape;
-        triGeom.triangleMesh = Physics::get().cookMesh(roadRampModel, "roadRampLongWall");
-        triGeom.scale = physx::PxMeshScale(4.f);
-        rampShape = Physics::get().createShape(triGeom, floorMat);
-        rampShape->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, true);
-        ramp->attachShape(*rampShape);
-        rampShape->release();
-        escenario.push_back({ roadRampModel, ramp });
-
-        physx::PxRigidDynamic* cone = Physics::get().createDynamicRigidbody(physx::PxTransform(physx::PxVec3(-10.f, 0.f, -10.f), physx::PxQuat(physx::PxPi, { 0, 1, 0 })));
-        physx::PxShape* coneShape = Physics::get().createShape(physx::PxBoxGeometry(coneModel.getBoundingBox() * 4/2), floorMat);
-        coneShape->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, true);
-        cone->attachShape(*coneShape);
-        coneShape->release();
-        escenario.push_back({ coneModel, cone });
+        map = new Map(4.f);
     }
 
     void update(double dt) override
     {
-        physx::PxVec3 camPos = car->getPosition() + physx::PxVec3(0.f, 5.f, 10.f);
+        physx::PxVec3 camPos = car->getPosition() + physx::PxVec3(0.f, 5.f, -10.f);
         camera->setCameraPosition(camPos, car->getPosition() - camPos);
 
         car->update(dt);
@@ -140,15 +104,13 @@ public:
         Renderer::get().renderActor(floor, false, { 1.f, 1.f, 1.f, 1.f });
         
         car->render();
-
-        for (auto obst : escenario)
-            Renderer::get().renderMesh(obst.model, obst.actor->getGlobalPose(), {4.f, 4.f, 4.f}, {0.8f, 0.8f, 0.8f, 1.f});
-
+        map->render();
     }
 
     void cleanup() override
     {
         delete car;
+        delete map;
     }
 
 private:
@@ -156,6 +118,6 @@ private:
 
     physx::PxMaterial* floorMat;
     physx::PxRigidStatic* floor;
-    std::vector<SceneObstacle> escenario;
+    Map* map;
 };
 

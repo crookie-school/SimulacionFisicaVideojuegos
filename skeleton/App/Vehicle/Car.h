@@ -41,7 +41,7 @@ private:
     float carFrontArea;
 
     bool drawBodyCollider = true;
-    physx::PxVec3 color = { 0.8f, 0.3f, 0.2f};
+    physx::PxVec3 color = { 1.f, 1.f, 1.f};
     physx::PxVec3 scale;
 };
 
