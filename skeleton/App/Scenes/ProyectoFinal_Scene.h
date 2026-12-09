@@ -46,7 +46,7 @@ public:
         engineDesc.differentialRatio = 3.42f;
         engineDesc.transmissionEfficieny = 0.7f;
         engineDesc.gears = { -2.9, 2.66, 1.78, 1.3, 1.0, 0.74, 0.5 };
-        engineDesc.RPMtoTorqueCurve = { {1000, 190}, {1500, 210}, { 2000, 230 }, {3000, 250}, {4500, 250}, {6000, 170} };
+        engineDesc.RPMtoTorqueCurve = { {1000, 210}, {1500, 250}, { 2000, 280 }, {3000, 300}, {4500, 300}, {6000, 270} };
         engineDesc.idleRPM = 1000.f;
 
         CarDesc carDesc;
@@ -55,12 +55,17 @@ public:
         car = new Car({ 0.f, 5.f, 0.f }, "Assets/sedan-sports.obj", carDesc, engineDesc, wheelDesc);
         car->changeGear(1);
 
-        map = new Map(4.f);
+        map = new Map(5.f);
     }
 
     void update(double dt) override
     {
-        physx::PxVec3 camPos = car->getPosition() + physx::PxVec3(0.f, 5.f, -10.f);
+        physx::PxVec3 carVel = car->getVelocity();
+        physx::PxVec3 carDir = car->getDirection();
+        float velInDir = carDir.dot(carVel) * 10 + 20;
+        float dis = physx::PxMin(physx::PxSqrt(physx::PxMax(velInDir, 30.f)), 30.f);
+        physx::PxVec3 camOff = PxVec3{ -carDir.x, 0, -carDir.z } * dis + PxVec3(0, 5, 0);
+        physx::PxVec3 camPos = car->getPosition() + camOff;
         camera->setCameraPosition(camPos, car->getPosition() - camPos);
 
         car->update(dt);
@@ -70,9 +75,9 @@ public:
 
         if (Input::get().isKeyDown('k')) car->brake(0.5f, dt);
 
-        if (Input::get().isKeyDown('j')) car->setSteer(physx::PxPi / 7);
-        else if (Input::get().isKeyDown('l')) car->setSteer(-physx::PxPi / 7);
-        else car->setSteer(0);
+        if (Input::get().isKeyDown('j')) car->setSteer(std::fmin(car->getSteer() + 0.008, PxPi/7));
+        else if (Input::get().isKeyDown('l')) car->setSteer(std::fmax(car->getSteer() - 0.008, -PxPi/7));
+        else car->setSteer(car->getSteer() * 0.8f);
 
         static int gear = 1;
         if (Input::get().wasKeyJustPressed('u'))
@@ -111,6 +116,8 @@ public:
     {
         delete car;
         delete map;
+
+        Physics::get().restartScene();
     }
 
 private:

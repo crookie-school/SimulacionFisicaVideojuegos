@@ -14,7 +14,18 @@ Wheel::Wheel(PxRigidDynamic* vehicleBody, const WheelDesc& desc) :
 	brakeCoeff(desc.brakeCoeff),
 	suspensionLength(desc.suspRestLength),
 	tireMeshName(desc.meshName),
-	flipMesh(desc.flipMesh)
+	flipMesh(desc.flipMesh),
+	smokeSys(),
+	smokeGen(20, ParticleGenerationConfig{
+			1.f, 0.f,
+			{0, 0, 0}, {1, 0, 1},
+			GeneratorShape::Point, GeneratorVelType::Independent,
+			{0, 5, 0}, {1, 1, 1}, 0, 0,
+			2.f, 0.5f,
+			0.7f, 0.f,
+			{1.f, 1.f, 1.f, 1.f}, {0.1f, 0.1f, 0.15f, 0.f},
+			0.05f, 0.2f
+		})
 {
 	setWheelRadius(desc.wheelRadius);
 }
@@ -121,6 +132,14 @@ void Wheel::update(float dt)
 	// Integramos la rotacion de la rueda (para el render)
 	totalRotation += (vForward / wheelRadius) * dt;
 	totalRotation = std::fmod(totalRotation, physx::PxTwoPi);
+	
+	// If wheels are overloaded produce smoke
+	if (wheelGripBudget >= tiresFrictionCoeff * wheelLoad) {
+		smokeGen.setPosition(hitData.block.position);
+		smokeGen.setVelocity(-vel * 0.3f);
+		smokeGen.generate(smokeSys, 1);
+	}
+	smokeSys.update(dt);
 }
 
 void Wheel::render()
@@ -137,6 +156,10 @@ void Wheel::render()
 	else scale = wheelScale;
 
 	Renderer::get().renderMesh(wheelMesh, wheelGlobPos, scale);
+
+	for (auto it = smokeSys.begin(); it != smokeSys.end(); ++it) {
+		(*it)->render();
+	}
 }
 
 void Wheel::drawGui()

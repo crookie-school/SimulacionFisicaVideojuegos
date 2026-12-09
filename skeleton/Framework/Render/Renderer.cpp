@@ -97,7 +97,7 @@ void Renderer::renderMeshModel(const Model& mesh, const std::string& model, cons
 	assert(glGetError() == GL_NO_ERROR);
 }
 
-void Renderer::renderShape(const PxGeometryHolder& shape, const PxTransform& transform, const PxVec4& color)
+void Renderer::renderShape(const PxGeometryHolder& shape, const PxTransform& transform, const PxVec4& color, float scale)
 {
 	// render object
 	glPushMatrix();
@@ -105,6 +105,7 @@ void Renderer::renderShape(const PxGeometryHolder& shape, const PxTransform& tra
 	glMultMatrixf(reinterpret_cast<const float*>(&mtx));
 	assert(glGetError() == GL_NO_ERROR);
 	glColor4f(color.x, color.y, color.z, 1.0f);
+	glScalef(scale, scale, scale);
 	assert(glGetError() == GL_NO_ERROR);
 	renderGeometry(shape, color.w < 0.999f);
 	assert(glGetError() == GL_NO_ERROR);

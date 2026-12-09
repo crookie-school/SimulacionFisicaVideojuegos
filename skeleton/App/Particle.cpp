@@ -4,12 +4,12 @@
 #include "../Framework/Render/Renderer.h"
 
 Particle::Particle()
-	:inverseMass(1.f), pose(0.f, 0.f, 0.f), acc(0.f, 0.f, 0.f), forceAcc(0.f, 0.f, 0.f), lastPos(pose.p), aliveTime(0), damping(0.99f), geom(physx::PxSphereGeometry(1.f))
+	:inverseMass(1.f), pose(0.f, 0.f, 0.f), acc(0.f, 0.f, 0.f), forceAcc(0.f, 0.f, 0.f), lastPos(pose.p), aliveTime(0), damping(0.99f), geom(physx::PxSphereGeometry(1.f)), scale(1.f)
 {
 }
 
 Particle::Particle(const Vector3D &Pos, float mass, float aliveTime, const physx::PxVec4& color, const physx::PxGeometryHolder& geometry)
-	: inverseMass(1.f/mass), pose(Pos), vel(0, 0, 0), acc(0, 0, 0), forceAcc(0.f, 0.f, 0.f), lastPos(Pos), aliveTime(aliveTime), damping(0.99f), color(color), geom(geometry)
+	: inverseMass(1.f/mass), pose(Pos), vel(0, 0, 0), acc(0, 0, 0), forceAcc(0.f, 0.f, 0.f), lastPos(Pos), aliveTime(aliveTime), damping(0.99f), color(color), geom(geometry), scale(1.f)
 {
 }
 
@@ -24,7 +24,8 @@ Particle::Particle(const Particle& other)
 	damping(other.damping), 
 	onDeath(other.onDeath),
 	color(other.color),
-	geom(other.geom)
+	geom(other.geom),
+	scale(other.scale)
 {
 }
 
@@ -43,6 +44,7 @@ Particle& Particle::operator=(const Particle& other)
 	forceAcc = other.forceAcc;
 	color = other.color;
 	geom = other.geom;
+	scale = other.scale;
 	
 	return *this;
 }
@@ -101,12 +103,22 @@ void Particle::integrateVerlet(double t)
 
 void Particle::render()
 {
-	Renderer::get().renderShape(geom, pose, color);
+	Renderer::get().renderShape(geom, pose, color, scale);
 }
 
 void Particle::setColor(const physx::PxVec4& col) { color = col; }
 
 physx::PxVec4 Particle::getColor() const { return color; }
+
+void Particle::setScale(float s)
+{
+	scale = s;
+}
+
+float Particle::getScale() const
+{
+	return scale;
+}
 
 void Particle::setOnDeathCallback(std::function<void(Particle*)> callback)
 {

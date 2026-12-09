@@ -41,6 +41,9 @@ public:
 	void setColor(const physx::PxVec4& col);
 	physx::PxVec4 getColor() const;
 
+	void setScale(float scale);
+	float getScale() const;
+
 	void setOnDeathCallback(std::function<void(Particle*)> callback);
 	void die() { 
 		if(onDeath) onDeath(this); 
@@ -58,6 +61,7 @@ protected:
 	Vector3D forceAcc;
 	physx::PxVec4 color;
 	physx::PxGeometryHolder geom;
+	float scale;
 
 	// Verlet integration
 	Vector3D lastPos;

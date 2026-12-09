@@ -20,6 +20,7 @@ struct ParticleGenerationConfig {
 	float meanDamping = 0.99f, desvDamping = 0.f;
 
 	physx::PxVec4 meanColor = { 1.f, 1.f, 1.f, 1.f }, desvColor = { 0.f, 0.f, 0.f, 0.f };
+	float meanScale = 1.f, desvScale = 0.f;
 
 	std::function<void(Particle*)> onDeathCallback = std::function<void(Particle*)>(nullptr);
 
@@ -64,6 +65,10 @@ struct ParticleGenerationConfig {
 		// Configurar el color
 		ImGui::ColorEdit4("Mean color", &meanColor.x);
 		ImGui::ColorEdit4("Desv color", &desvColor.x);
+
+		// Configurar el damping
+		ImGui::DragFloat("Mean scale", &meanScale, 1.f, 0.1f, 5.f);
+		ImGui::DragFloat("Desv scale", &desvScale, 1.f, 0.1f, 5.f);
 		ImGui::EndGroup();
 	}
 };
@@ -104,6 +109,9 @@ public:
 
 	void setColor(const physx::PxVec4& col) { _config.meanColor = col; }
 	physx::PxVec4 getColor() const { return _config.meanColor; }
+
+	void setScale(float s) { _config.meanScale = s; }
+	float getScale() const { return _config.meanScale; }
 
 	void setConfig(const ParticleGenerationConfig& config) { _config = config; }
 

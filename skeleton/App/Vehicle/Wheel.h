@@ -3,6 +3,8 @@
 #include "../../Framework/Physics.h"
 #include "../../Framework/Render/Renderer.h"
 #include "../../Framework/ResourceLoader/ModelLibrary.h"
+#include "../ParticleSystem.h"
+#include "../ParticleGenerator.h"
 #include <iostream>
 #include <vector>
 
@@ -78,5 +80,8 @@ private:
 	std::string tireMeshName;
 	bool flipMesh;
 	physx::PxVec3 wheelScale;
+
+	ParticleSystem smokeSys;
+	ParticleGenerator smokeGen;
 };
 

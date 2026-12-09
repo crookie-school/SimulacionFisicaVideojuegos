@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Framework/ResourceLoader/Model.h"
+#include <time.h>
 
 struct SceneObstacle
 {
@@ -19,18 +20,31 @@ public:
 
         // Escenario
         Model& roadStraightModel = ModelLibrary::get().addModel("Assets/roadStraight.obj");
-        Model& roadRampModel = ModelLibrary::get().addModel("Assets/roadRampLongWall.obj");
         Model& roadBumpModel = ModelLibrary::get().addModel("Assets/roadBump.obj");
+        Model& roadRampModel = ModelLibrary::get().addModel("Assets/roadRamp.obj");
+        Model& roadRampLongCurvedModel = ModelLibrary::get().addModel("Assets/roadRampLongCurved.obj");
         Model& roadCornerSmallModel = ModelLibrary::get().addModel("Assets/roadCornerSmall.obj");
         Model& roadCornerLargeModel = ModelLibrary::get().addModel("Assets/roadCornerLarge.obj");
+        Model& roadCurvedModel = ModelLibrary::get().addModel("Assets/roadCurved.obj");
 
+        unsigned int t = time(NULL);
+        srand(t);
         for (int i = 0; i < 30; ++i) {
             switch (rand() % 10) {
-            case 1:
+             
+            case 0:
             {
                 createRoad(floorMat, roadBumpModel, "roadBump", nextRoadPos);
                 float roadLength = roadBumpModel.getBoundingBox().z * scale;
                 nextRoadPos = nextRoadPos * physx::PxTransform({ 0.f, 0.f, roadLength });
+                break;
+            }
+            case 1:
+            {
+                createRoad(floorMat, roadCurvedModel, "roadCurved", nextRoadPos);
+                float roadLength = roadCurvedModel.getBoundingBox().z * scale;
+                float roadWidth = roadCurvedModel.getBoundingBox().x * scale;
+                nextRoadPos = nextRoadPos * physx::PxTransform({ roadWidth/2, 0.f, roadLength });
                 break;
             }
             case 5:
@@ -39,6 +53,46 @@ public:
                 float roadWidth = roadCornerSmallModel.getBoundingBox().x * scale;
                 float roadLength = roadCornerSmallModel.getBoundingBox().z * scale;
                 nextRoadPos = nextRoadPos * physx::PxTransform({ -roadWidth, 0.f, roadLength }, physx::PxQuat(-physx::PxPiDivTwo, {0.f, 1.f, 0.f}));
+                break;
+            }
+            case 6:
+            {
+                float roadWidth = roadCornerSmallModel.getBoundingBox().x * scale;
+                float roadLength = roadCornerSmallModel.getBoundingBox().z * scale;
+                nextRoadPos = nextRoadPos * physx::PxTransform({0, 0, roadLength}, physx::PxQuat(-physx::PxPiDivTwo, {0, 1, 0}));
+                createRoad(floorMat, roadCornerSmallModel, "roadCornerSmall", nextRoadPos);
+                nextRoadPos = nextRoadPos * physx::PxTransform({ -roadWidth, 0, 0}, physx::PxQuat(physx::PxPi, { 0, 1, 0 }));
+                break;
+            }
+            case 7:
+            {
+                createRoad(floorMat, roadCornerLargeModel, "roadCornerLarge", nextRoadPos);
+                float roadWidth = roadCornerLargeModel.getBoundingBox().x * scale;
+                float roadLength = roadCornerLargeModel.getBoundingBox().z * scale;
+                nextRoadPos = nextRoadPos * physx::PxTransform({ -roadWidth, 0.f, roadLength }, physx::PxQuat(-physx::PxPiDivTwo, { 0.f, 1.f, 0.f }));
+                break;
+            }
+            case 8:
+            {
+                float roadWidth = roadCornerLargeModel.getBoundingBox().x * scale;
+                float roadLength = roadCornerLargeModel.getBoundingBox().z * scale;
+                nextRoadPos = nextRoadPos * physx::PxTransform({ roadWidth/2, 0, roadLength }, physx::PxQuat(-physx::PxPiDivTwo, { 0, 1, 0 }));
+                createRoad(floorMat, roadCornerLargeModel, "roadCornerLarge", nextRoadPos);
+                nextRoadPos = nextRoadPos * physx::PxTransform({ -roadWidth/2, 0, 0}, physx::PxQuat(physx::PxPi, { 0, 1, 0 }));
+                break;
+            }
+            case 9: 
+            {
+                createRoad(floorMat, roadRampLongCurvedModel, "roadRampLongCurved", nextRoadPos);
+                float roadLength = roadRampLongCurvedModel.getBoundingBox().z * scale;
+                float roadWidth = roadRampLongCurvedModel.getBoundingBox().x * scale;
+                nextRoadPos = nextRoadPos * physx::PxTransform({ -roadWidth, 0.f, 2*roadLength});
+
+                nextRoadPos = nextRoadPos * physx::PxTransform(PxQuat(PxPi, { 0, 1, 0 }));
+                createRoad(floorMat, roadRampLongCurvedModel, "roadRampLongCurved", nextRoadPos);
+                roadLength = roadRampLongCurvedModel.getBoundingBox().z * scale;
+                roadWidth = roadRampLongCurvedModel.getBoundingBox().x * scale;
+                nextRoadPos = nextRoadPos * physx::PxTransform({-roadWidth, 0, 0}, PxQuat(PxPi, { 0, 1, 0 }));
                 break;
             }
             default:
