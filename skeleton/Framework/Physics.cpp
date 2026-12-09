@@ -59,16 +59,7 @@ Physics::Physics()
 
 	material = physics->createMaterial(0.5f, 0.5f, 0.6f);
 
-	PxSceneDesc sceneDesc(physics->getTolerancesScale());
-	sceneDesc.gravity = PxVec3(0.0f, -9.8f, 0.0f);
-
-	dispatcher = PxDefaultCpuDispatcherCreate(2);
-	sceneDesc.cpuDispatcher = dispatcher;
-
-
-	sceneDesc.filterShader = contactReportFilterShader;
-	sceneDesc.simulationEventCallback = this;
-	scene = physics->createScene(sceneDesc);
+	restartScene();
 }
 
 // Add custom code to the begining of the function
@@ -132,6 +123,21 @@ void Physics::stepPhysics(double dt)
 	// fetchResults(true) bloquea el hilo de renderizado hasta que la física termine.
 	// En prácticas avanzadas es vital para que el renderizado no lea datos corruptos.
 	scene->fetchResults(true);
+}
+
+void Physics::restartScene()
+{
+	if(scene) scene->release();
+	
+	PxSceneDesc sceneDesc(physics->getTolerancesScale());
+	sceneDesc.gravity = PxVec3(0.0f, -9.8f, 0.0f);
+
+	dispatcher = PxDefaultCpuDispatcherCreate(2);
+	sceneDesc.cpuDispatcher = dispatcher;
+
+	sceneDesc.filterShader = contactReportFilterShader;
+
+	scene = physics->createScene(sceneDesc);
 }
 
 physx::PxRigidDynamic* Physics::createDynamicRigidbody(const physx::PxTransform& transform)

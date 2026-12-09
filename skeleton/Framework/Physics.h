@@ -31,6 +31,7 @@ public:
 	}
 
 	void stepPhysics(double dt);
+	void restartScene();
 
 	physx::PxRigidDynamic* createDynamicRigidbody(const physx::PxTransform& transform);
 	physx::PxRigidStatic* createStaticRigidbody(const physx::PxTransform& transform);
@@ -41,6 +42,7 @@ public:
 	physx::PxTriangleMesh* cookMesh(const Model& model, const std::string& meshName);
 
 	bool raycast(const physx::PxVec3& origin, const physx::PxVec3& dir, float maxDistance, physx::PxRaycastBuffer& hitData);
+
 
 private:
 	Physics();

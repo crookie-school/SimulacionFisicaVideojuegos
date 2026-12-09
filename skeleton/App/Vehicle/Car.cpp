@@ -76,7 +76,10 @@ void Car::drawGui()
 
     float mass = carBody->getMass();
     if (ImGui::SliderFloat("Mass", &mass, 200.f, 10000))
+    {
+        physx::PxVec3 size = carBody->getWorldBounds().getDimensions();
         physx::PxRigidBodyExt::setMassAndUpdateInertia(*carBody, mass);
+    }
 
     float throttle = engine.getThrottlePosition();
     if (ImGui::VSliderFloat("##throttle", { 80, 150 }, &throttle, 0, 1, "%.2f\nThrottle"))

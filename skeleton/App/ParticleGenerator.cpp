@@ -77,6 +77,7 @@ void ParticleGenerator::generate(ParticleSystem& particleSys, int amount)
 		particle.setLifeTime(_config.meanAliveTime + _dist(_mt) * _config.desvAliveTime);
 
 		particle.setColor(randVector(_config.meanColor, _config.desvColor));
+		particle.setScale(_config.meanScale + _dist(_mt) * _config.desvScale);
 
 		particle.setOnDeathCallback(_config.onDeathCallback);
 

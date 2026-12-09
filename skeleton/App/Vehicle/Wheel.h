@@ -3,6 +3,8 @@
 #include "../../Framework/Physics.h"
 #include "../../Framework/Render/Renderer.h"
 #include "../../Framework/ResourceLoader/ModelLibrary.h"
+#include "../ParticleSystem.h"
+#include "../ParticleGenerator.h"
 #include <iostream>
 #include <vector>
 
@@ -110,6 +112,12 @@ private:
 	// Gui
 	std::vector<float> suspensionLengthSamples; // Historial de longitudes de la suspension (Para dibujar la grafica en la UI)
 
+	std::string tireMeshName;
+	bool flipMesh;
+	physx::PxVec3 wheelScale;
+
+	ParticleSystem smokeSys;
+	ParticleGenerator smokeGen;
 	// Render
 	std::string tireMeshName; // Nombre del modelo de la rueda
 	bool flipMesh; // Indica si invertir el modelo transversalmente
