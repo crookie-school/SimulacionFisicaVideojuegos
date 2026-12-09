@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Framework/ResourceLoader/Model.h"
+#include "../Framework/Resources/Model.h"
 #include <time.h>
 
 struct SceneObstacle

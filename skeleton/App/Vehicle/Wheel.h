@@ -2,7 +2,7 @@
 
 #include "../../Framework/Physics.h"
 #include "../../Framework/Render/Renderer.h"
-#include "../../Framework/ResourceLoader/ModelLibrary.h"
+#include "../../Framework/Resources/ModelLibrary.h"
 #include "../ParticleSystem.h"
 #include "../ParticleGenerator.h"
 #include <iostream>
@@ -18,6 +18,7 @@
 	- suspStiffness: Rigidez del muelle de la suspension. (N/m)
 	- suspDamping: Amortiguamiento de la suspension. (N*s/m)
 	- rollResistanceCoeff: Resistencia al rodamiento de la rueda. (N/N) (Newtons de fuerza de resistencia por newtons de peso en la rueda)
+	- rollResistanceSpeedCoeff: Resistencia al rodamiento de la rueda en función de la velocidad. (Ns/Nm)
 	- tiresFrictionCoeff: Capacidad de producir fuerza del neumatico. (N/N) (Newtons de fuerza de agarre por newtons de peso en la rueda)
 	- brakeCoeff: Factor multiplicativo de la fuerza producida por los frenos.
 	- meshName: Nombre del mesh que representa la rueda.
@@ -31,6 +32,7 @@ struct WheelDesc
 		suspStiffness,
 		suspDamping,
 		rollResistanceCoeff,
+		rollResistanceSpeedCoeff,
 		tiresFrictionCoeff,
 		brakeCoeff;
 	std::string meshName;
@@ -65,7 +67,7 @@ public:
 private:
 	physx::PxVec3 getMountPointGlobal() const;
 	void applyForceToCarInMountPoint(const physx::PxVec3& localForce);
-	float consumeGrip(float forceDesired);
+	float consumeGrip(const float & forceDesired);
 
 	/* Variables del modelo fisico: (tecnicamente constantes aunque se puedan cambiar desde la GUI)
 		- vehicleBody: Referencia al cuerpo donde se engancha la rueda.
@@ -73,6 +75,7 @@ private:
 		- forward: Direccion de rotacion de la rueda.
 		- wheelRadius: Radio de la rueda. (m)
 		- rollResistanceCoeff: Resistencia al rodamiento de la rueda. (N/N) (Newtons de fuerza de resistencia por newtons de peso en la rueda)
+		- rollResistanceSpeedCoeff: Resistencia al rodamiento de la rueda en función de la velocidad. (Ns/Nm)
 		- tiresFrictionCoeff: Capacidad de producir fuerza del neumatico. (N/N) (Newtons de fuerza de agarre por newtons de peso en la rueda)
 		- brakeCoeff: Factor multiplicativo de la fuerza producida por los frenos.
 		- suspRestLength: Longitud de reposo de la suspension de la rueda. (m)
@@ -94,6 +97,7 @@ private:
 	physx::PxVec3 forward;
 	float wheelRadius;
 	float rollResistanceCoeff;
+	float rollResistanceSpeedCoeff;
 	float tiresFrictionCoeff;
 	float brakeCoeff;
 	float suspRestLength;
@@ -112,16 +116,14 @@ private:
 	// Gui
 	std::vector<float> suspensionLengthSamples; // Historial de longitudes de la suspension (Para dibujar la grafica en la UI)
 
-	std::string tireMeshName;
-	bool flipMesh;
-	physx::PxVec3 wheelScale;
-
-	ParticleSystem smokeSys;
-	ParticleGenerator smokeGen;
 	// Render
 	std::string tireMeshName; // Nombre del modelo de la rueda
 	bool flipMesh; // Indica si invertir el modelo transversalmente
 	physx::PxVec3 wheelScale; // Escala de la rueda al renderizarla
 	float totalRotation = 0.f; // rotacion total acumulada de la rueda (para dibujarla girando)
+
+	// Particulas
+	ParticleSystem smokeSys; // Sistema de particulas del humo de la rueda
+	ParticleGenerator smokeGen; // Generador de particulas de humo
 };
 

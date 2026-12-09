@@ -4,7 +4,8 @@ Engine::Engine(const EngineDesc& desc) :
 	differentialRatio(desc.differentialRatio),
 	transmissionEfficieny(desc.transmissionEfficieny),
 	gears(desc.gears),
-	RPMtoTorqueCurve(desc.RPMtoTorqueCurve)
+	RPMtoTorqueCurve(desc.RPMtoTorqueCurve),
+	idleRPM(desc.idleRPM)
 {
 	std::sort(RPMtoTorqueCurve.begin(), RPMtoTorqueCurve.end());
 }

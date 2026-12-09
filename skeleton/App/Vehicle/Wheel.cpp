@@ -7,6 +7,7 @@ Wheel::Wheel(PxRigidDynamic* vehicleBody, const WheelDesc& desc) :
 	mountPoint(desc.mountPoint),
 	forward(desc.forward.getNormalized()),
 	rollResistanceCoeff(desc.rollResistanceCoeff),
+	rollResistanceSpeedCoeff(desc.rollResistanceSpeedCoeff),
 	tiresFrictionCoeff(desc.tiresFrictionCoeff),
 	suspRestLength(desc.suspRestLength),
 	suspStiffness(desc.suspStiffness),
@@ -55,18 +56,18 @@ void Wheel::applyBrake(float brakeAmount, float dt)
 
 	// Calculamos una fuerza que intenta detener el coche instantaneamente
 	const float massOnWheel = wheelLoad / 9.81f;
-	const float stopForce = -vForward * massOnWheel / dt;
-
-	// Calculamos la fuerza maxima que son realmente capaces de producir los frenos
-	const float brakeLimit = tiresFrictionCoeff * wheelLoad * brakeCoeff * brakeAmount;
 
 	// Calculamos la fuerza de frenado producida
-	const float brakeStrength = physx::PxClamp(stopForce, -brakeLimit, brakeLimit);
+	float brakeStrength = -vForward * massOnWheel * brakeCoeff * brakeAmount / dt;
+	brakeStrength = physx::PxClamp(brakeStrength, -wheelLoad*tiresFrictionCoeff, wheelLoad * tiresFrictionCoeff);
 	longitudinalForce += brakeStrength;
 }
 
 void Wheel::update(float dt)
 {
+	// Actualizamos el humo
+	smokeSys.update(dt);
+
 	// Reiniciamos el presupuesto de agarre
 	wheelGripBudget = 0;
 
@@ -100,8 +101,8 @@ void Wheel::update(float dt)
 	applyForceToCarInMountPoint({ 0.f, wheelLoad, 0.f });
 
 	// Obtenemos la velocidad del vehiculo (sist. ref. global) y la direccion en la que mira la rueda (tambien en sist. ref. global)
-	const physx::PxVec3 forwardGlobal = vehicleBody->getGlobalPose().rotate(physx::PxQuat(steer, {0, 1, 0}).rotate(forward)); // Cogemos la direccion en coordenadas globales de la rueda
-	const physx::PxVec3 sideGlobal = vehicleBody->getGlobalPose().rotate({0.f, 1.f, 0.f}).cross(forwardGlobal); // Cogemos el vector perpendicular de la direccion de la rueda, tambien en global
+	const physx::PxVec3 forwardGlobal = vehicleBody->getGlobalPose().rotate(physx::PxQuat(steer, { 0, 1, 0 }).rotate(forward)); // Cogemos la direccion en coordenadas globales de la rueda
+	const physx::PxVec3 sideGlobal = vehicleBody->getGlobalPose().rotate({ 0.f, 1.f, 0.f }).cross(forwardGlobal); // Cogemos el vector perpendicular de la direccion de la rueda, tambien en global
 	const physx::PxVec3 vel = physx::PxRigidBodyExt::getVelocityAtPos(*vehicleBody, origin); // Cogemos la velocidad actual del cuerpo en la posicion de la rueda
 
 	// Calculamos la cantidad de velocidad que hay en los ejes de cada rueda
@@ -109,35 +110,40 @@ void Wheel::update(float dt)
 	const float vSide = vel.dot(sideGlobal);
 
 	// Calculamos la resistencia al rodamiento (resistencia al movimiento de frente)
-	float rollResStrength = -rollResistanceCoeff * wheelLoad * physx::PxSign(vForward);
+	const float crr = rollResistanceCoeff + rollResistanceSpeedCoeff * vel.magnitude();
+	const float rollResStrength = -crr * wheelLoad * physx::PxSign(vForward);
 	longitudinalForce += rollResStrength;
 
 	// Calculamos la fuerza total longitudinal
-	longitudinalForce = consumeGrip(longitudinalForce);
+	//longitudinalForce = consumeGrip(longitudinalForce);
 
 	// Calculamos la resistencia al derrape (resistencia al movimiento lateral)
 	const float massOnTheWheel = wheelLoad / 9.81f;
-	float sideSlideResStrength = physx::PxClamp(- vSide * massOnTheWheel / dt, -tiresFrictionCoeff * wheelLoad, tiresFrictionCoeff * wheelLoad);
-	sideSlideResStrength = consumeGrip(sideSlideResStrength);
+	float sideSlideResStrength = -vSide * massOnTheWheel / dt;
+	sideSlideResStrength = PxClamp(sideSlideResStrength, -tiresFrictionCoeff * wheelLoad, tiresFrictionCoeff * wheelLoad);
+	//sideSlideResStrength = consumeGrip(sideSlideResStrength);
 
 	// Aplicamos las fuerzas
 	const physx::PxVec3 forwAxisForce = forwardGlobal * longitudinalForce;
 	const physx::PxVec3 sideAxisForce = sideGlobal * sideSlideResStrength;
-	physx::PxRigidBodyExt::addForceAtPos(*vehicleBody, forwAxisForce + sideAxisForce, origin);
+	physx::PxVec3 totalForce = forwAxisForce + sideAxisForce;
+	wheelGripBudget = totalForce.magnitude();
+	if (totalForce.magnitude() > tiresFrictionCoeff * wheelLoad)
+	{
+		totalForce.normalize();
+		totalForce *= tiresFrictionCoeff * wheelLoad;
+
+		smokeGen.setPosition(hitData.block.position);
+		smokeGen.setVelocity(-vel * 0.3f);
+		smokeGen.generate(smokeSys, 1);
+	}
+	physx::PxRigidBodyExt::addForceAtPos(*vehicleBody, totalForce, origin);
 
 	longitudinalForce = 0;
 
 	// Integramos la rotacion de la rueda (para el render)
 	totalRotation += (vForward / wheelRadius) * dt;
 	totalRotation = std::fmod(totalRotation, physx::PxTwoPi);
-	
-	// If wheels are overloaded produce smoke
-	if (wheelGripBudget >= tiresFrictionCoeff * wheelLoad) {
-		smokeGen.setPosition(hitData.block.position);
-		smokeGen.setVelocity(-vel * 0.3f);
-		smokeGen.generate(smokeSys, 1);
-	}
-	smokeSys.update(dt);
 }
 
 void Wheel::render()
@@ -157,7 +163,7 @@ void Wheel::render()
 
 	// Renderizamos
 	Renderer::get().renderMesh(wheelMesh, wheelGlobPos, scale);
-
+	// Tambien pintamos las particulas
 	for (auto it = smokeSys.begin(); it != smokeSys.end(); ++it) {
 		(*it)->render();
 	}
@@ -196,7 +202,7 @@ void Wheel::drawGui()
 	ImGui::SameLine();
 	sprintf(overlay, "%.2f/%.2f", wheelGripBudget, wheelLoad * tiresFrictionCoeff);
 	const float maxForce = wheelLoad * tiresFrictionCoeff;
-	ImGui::ProgressBar(maxForce > 0.f ? wheelGripBudget / maxForce : 0.f, { 100.f, 100.f }, overlay);
+	ImGui::ProgressBar(maxForce > 0.f ? wheelGripBudget / maxForce : 0.f, { 150.f, 100.f }, overlay);
 	ImGui::PopID();
 }
 
@@ -234,10 +240,10 @@ void Wheel::applyForceToCarInMountPoint(const physx::PxVec3& localForce)
 }
 
 // Consume agarre y devuelve la fuerza que puede producir realmente
-float Wheel::consumeGrip(float forceDesired)
+float Wheel::consumeGrip(const float& forceDesired)
 {
 	// Cuanto agarre queda del maximo
-	const float gripRemaining = fmax(0.f, tiresFrictionCoeff * wheelLoad - wheelGripBudget);
+	float gripRemaining = fmax(0.f, tiresFrictionCoeff * wheelLoad - wheelGripBudget);
 
 	// Limitamos la fuerza deseada al agarre que queda
 	const float finalForce = physx::PxClamp(forceDesired, -gripRemaining, gripRemaining);

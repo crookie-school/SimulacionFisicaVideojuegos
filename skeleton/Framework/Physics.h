@@ -5,7 +5,7 @@
 #include <PxPhysicsVersion.h>
 #include <iostream>
 
-#include "ResourceLoader/Model.h"
+#include "Resources/Model.h"
 
 #define PVD_HOST "127.0.0.1" // IP localhost for PVD connection
 

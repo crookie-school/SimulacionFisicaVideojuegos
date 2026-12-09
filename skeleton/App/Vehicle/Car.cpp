@@ -1,5 +1,5 @@
 #include "Car.h"
-#include "../../Framework/ResourceLoader/ModelLibrary.h"
+#include "../../Framework/Resources/ModelLibrary.h"
 
 Car::Car(const physx::PxVec3& spawnPosition, const std::string& meshPath, const CarDesc& carDesc, const EngineDesc& engineDesc, const WheelDesc& wheelsDesc) :
     carBody(Physics::get().createDynamicRigidbody(physx::PxTransform(spawnPosition))),
@@ -8,7 +8,7 @@ Car::Car(const physx::PxVec3& spawnPosition, const std::string& meshPath, const 
     flW(carBody, wheelsDesc),
     brW(carBody, wheelsDesc),
     blW(carBody, wheelsDesc),
-    carFrontArea(carDesc.carSize.x* carDesc.carSize.z),
+    carFrontArea(carDesc.carSize.x* carDesc.carSize.y),
     carMeshName(meshPath)
 {
     // Montamos las ruedas en el sitio (En este caso el coche sobrescribe la montura que traen y usa la de una para montar todas de forma simetrica
@@ -123,7 +123,7 @@ void Car::drawGui()
     }
 
     char overlay[64];
-    sprintf(overlay, "linear velocity %f (km/s)", linVel);
+    sprintf(overlay, "linear velocity %f (km/h)", linVel);
     ImGui::PlotLines("##0",
         linVelocitySamples.data(),
         linVelocitySamples.size(),

@@ -32,7 +32,7 @@ public:
 
 	void attachWheel(Wheel* w) { wheelsAttached.push_back(w); }
 	void detachWheel(Wheel* w) { wheelsAttached.erase(std::find(wheelsAttached.begin(), wheelsAttached.end(), w)); }
-	bool isWheelAttached(Wheel* w) { std::find(wheelsAttached.begin(), wheelsAttached.end(), w) != wheelsAttached.end(); }
+	bool isWheelAttached(Wheel* w) { return std::find(wheelsAttached.begin(), wheelsAttached.end(), w) != wheelsAttached.end(); }
 
 	void setThrottlePosition(float amount) { throttlePosition = amount; } // 1-0
 	float getThrottlePosition() const { return throttlePosition; }
@@ -40,7 +40,7 @@ public:
 	int getCurrentGear() const { return currentGear; }
 	void changeGear(int gear)
 	{
-		assert(gear >= 0 || gear < gears.size());
+		assert(gear >= 0 && gear < gears.size());
 		currentGear = gear;
 	}
 

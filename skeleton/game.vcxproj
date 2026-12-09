@@ -292,8 +292,8 @@
     <ClCompile Include="Framework\Window.cpp" />
     <ClCompile Include="App\SIMApp.cpp" />
     <ClCompile Include="App\Vehicle\Wheel.cpp" />
-    <ClCompile Include="Framework\ResourceLoader\Model.cpp" />
-    <ClCompile Include="Framework\ResourceLoader\Texture.cpp" />
+    <ClCompile Include="Framework\Resources\Model.cpp" />
+    <ClCompile Include="Framework\Resources\Texture.cpp" />
     <ClCompile Include="App\Practica5\MuelleSR.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -315,9 +315,9 @@
     <ClInclude Include="App\Practica5\ExplosionSR.h" />
     <ClInclude Include="Framework\BaseApplication.h" />
     <ClInclude Include="App\Scenes\EmptyScene.h" />
-    <ClInclude Include="Framework\ResourceLoader\ModelLibrary.h" />
-    <ClInclude Include="Framework\ResourceLoader\stb_image.h" />
-    <ClInclude Include="Framework\ResourceLoader\tiny_obj_loader.h" />
+    <ClInclude Include="Framework\Resources\ModelLibrary.h" />
+    <ClInclude Include="Framework\Resources\stb_image.h" />
+    <ClInclude Include="Framework\Resources\tiny_obj_loader.h" />
     <ClInclude Include="ImGui\imconfig.h" />
     <ClInclude Include="ImGui\imgui.h" />
     <ClInclude Include="ImGui\imgui_impl_glut.h" />
@@ -345,8 +345,8 @@
     <ClInclude Include="App\SIMApp.h" />
     <ClInclude Include="App\Vehicle\Wheel.h" />
     <ClInclude Include="Framework\Input.h" />
-    <ClInclude Include="Framework\ResourceLoader\Model.h" />
-    <ClInclude Include="Framework\ResourceLoader\Texture.h" />
+    <ClInclude Include="Framework\Resources\Model.h" />
+    <ClInclude Include="Framework\Resources\Texture.h" />
     <ClInclude Include="App\Practica5\MuelleSR.h" />
   </ItemGroup>
   <ItemGroup>

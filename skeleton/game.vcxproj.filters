@@ -25,8 +25,8 @@
     <ClCompile Include="App\Vehicle\Car.cpp" />
     <ClCompile Include="App\Vehicle\Engine.cpp" />
     <ClCompile Include="Framework\Input.cpp" />
-    <ClCompile Include="Framework\ResourceLoader\Model.cpp" />
-    <ClCompile Include="Framework\ResourceLoader\Texture.cpp" />
+    <ClCompile Include="Framework\Resources\Model.cpp" />
+    <ClCompile Include="Framework\Resources\Texture.cpp" />
     <ClCompile Include="App\Practica5\SolidoRigido.cpp" />
     <ClCompile Include="App\Practica5\EscenaJoints.cpp" />
     <ClCompile Include="App\Practica5\GravedadSR.cpp" />
@@ -69,11 +69,11 @@
     <ClInclude Include="App\Vehicle\Car.h" />
     <ClInclude Include="App\Vehicle\Engine.h" />
     <ClInclude Include="Framework\Input.h" />
-    <ClInclude Include="Framework\ResourceLoader\ModelLibrary.h" />
-    <ClInclude Include="Framework\ResourceLoader\stb_image.h" />
-    <ClInclude Include="Framework\ResourceLoader\tiny_obj_loader.h" />
-    <ClInclude Include="Framework\ResourceLoader\Model.h" />
-    <ClInclude Include="Framework\ResourceLoader\Texture.h" />
+    <ClInclude Include="Framework\Resources\ModelLibrary.h" />
+    <ClInclude Include="Framework\Resources\stb_image.h" />
+    <ClInclude Include="Framework\Resources\tiny_obj_loader.h" />
+    <ClInclude Include="Framework\Resources\Model.h" />
+    <ClInclude Include="Framework\Resources\Texture.h" />
     <ClInclude Include="App\Map.h" />
     <ClInclude Include="App\Scenes\EscenaSolidosRigidos.h" />
     <ClInclude Include="App\Scenes\EjerciciosCuaterniones.h" />

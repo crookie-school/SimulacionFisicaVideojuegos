@@ -5,7 +5,7 @@
 #include "Camera.h"
 #include <GL/freeglut.h>
 #include <string>
-#include "../ResourceLoader/Model.h"
+#include "../Resources/Model.h"
 
 class Renderer
 {

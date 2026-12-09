@@ -37,16 +37,17 @@ public:
         wheelDesc.suspRestLength = 0.3f;
         wheelDesc.suspStiffness = 35000;
         wheelDesc.suspDamping = 3000;
-        wheelDesc.tiresFrictionCoeff = 0.9f;
-        wheelDesc.rollResistanceCoeff = 0.05f;
-        wheelDesc.brakeCoeff = 0.3;
+        wheelDesc.tiresFrictionCoeff = 0.7f;
+        wheelDesc.rollResistanceCoeff = 0.012f;
+        wheelDesc.rollResistanceSpeedCoeff = 0.0003f;
+        wheelDesc.brakeCoeff = 0.8;
         wheelDesc.meshName = "Assets/wheel-default.obj";
 
         EngineDesc engineDesc;
         engineDesc.differentialRatio = 3.42f;
         engineDesc.transmissionEfficieny = 0.7f;
         engineDesc.gears = { -2.9, 2.66, 1.78, 1.3, 1.0, 0.74, 0.5 };
-        engineDesc.RPMtoTorqueCurve = { {1000, 210}, {1500, 250}, { 2000, 280 }, {3000, 300}, {4500, 300}, {6000, 270} };
+        engineDesc.RPMtoTorqueCurve = { {1000, 410}, {1500, 450}, { 2000, 480 }, {3000, 400}, {4500, 400}, {6000, 370} };
         engineDesc.idleRPM = 1000.f;
 
         CarDesc carDesc;
@@ -75,9 +76,9 @@ public:
 
         if (Input::get().isKeyDown('k')) car->brake(0.5f, dt);
 
-        if (Input::get().isKeyDown('j')) car->setSteer(std::fmin(car->getSteer() + 0.008, PxPi/7));
-        else if (Input::get().isKeyDown('l')) car->setSteer(std::fmax(car->getSteer() - 0.008, -PxPi/7));
-        else car->setSteer(car->getSteer() * 0.8f);
+        if (Input::get().isKeyDown('j')) car->setSteer(std::fmin(car->getSteer() + PxPi * dt, PxPi/7));
+        else if (Input::get().isKeyDown('l')) car->setSteer(std::fmax(car->getSteer() - PxPi * dt, -PxPi/7));
+        else car->setSteer(car->getSteer() * 0.8f * dt);
 
         static int gear = 1;
         if (Input::get().wasKeyJustPressed('u'))
