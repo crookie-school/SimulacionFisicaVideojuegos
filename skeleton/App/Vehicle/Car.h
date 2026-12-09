@@ -7,6 +7,11 @@
 #include "../../ImGui/imgui.h"
 #include <vector>
 
+/*
+    Descritor del coche:
+    - carSize: Tamano del cuerpo fisico del coche (un cubo) (m)
+    - mass: Masa del coche (kg)
+*/
 struct CarDesc
 {
     physx::PxVec3 carSize;
@@ -34,11 +39,11 @@ public:
     void setSize(const physx::PxVec3& size);
 
 private:
-    std::string carMeshName;
-	physx::PxRigidDynamic* carBody;
-	Wheel frW, flW, brW, blW;
-    Engine engine;
-    float carFrontArea;
+    std::string carMeshName; // Nombre del mesh a renderizar
+	physx::PxRigidDynamic* carBody; // Cuerpo fisico del coche
+	Wheel frW, flW, brW, blW; // Ruedas del coche
+    Engine engine; // Motor del coche
+    float carFrontArea; // Area del morro del coche (para calcular la resistencia del aire) (m)
 
     bool drawBodyCollider = true;
     physx::PxVec3 color = { 0.8f, 0.3f, 0.2f};

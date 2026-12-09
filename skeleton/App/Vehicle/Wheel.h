@@ -6,15 +6,30 @@
 #include <iostream>
 #include <vector>
 
+/*
+	Descriptor de la rueda
+
+	- mountPoint: Punto de montaje de la rueda en espacio local respecto del cuerpo. (m)
+	- forward: Direccion de rotacion de la rueda.
+	- wheelRadius: Radio de la rueda. (m)
+	- suspRestLength: Longitud de reposo de la suspension de la rueda. (m)
+	- suspStiffness: Rigidez del muelle de la suspension. (N/m)
+	- suspDamping: Amortiguamiento de la suspension. (N*s/m)
+	- rollResistanceCoeff: Resistencia al rodamiento de la rueda. (N/N) (Newtons de fuerza de resistencia por newtons de peso en la rueda)
+	- tiresFrictionCoeff: Capacidad de producir fuerza del neumatico. (N/N) (Newtons de fuerza de agarre por newtons de peso en la rueda)
+	- brakeCoeff: Factor multiplicativo de la fuerza producida por los frenos.
+	- meshName: Nombre del mesh que representa la rueda.
+	- flipMesh: Invertir el mesh en el eje transversal al renderizar.
+*/
 struct WheelDesc
 {
-	physx::PxVec3 wheelMountPoint, forwardDir;
+	physx::PxVec3 mountPoint, forward;
 	float wheelRadius,
 		suspRestLength,
 		suspStiffness,
 		suspDamping,
-		rollResistance, // Resistencia al rodamiento
-		tiresFrictionCoeff, // Newtons de agarre por Newtons de peso sobre la rueda
+		rollResistanceCoeff,
+		tiresFrictionCoeff,
 		brakeCoeff;
 	std::string meshName;
 	bool flipMesh = false;
@@ -28,7 +43,7 @@ public:
 	void setMountPoint(physx::PxVec3 mount) { mountPoint = mount; }
 
 	void applyTorque(float torque);
-	void applyBrake(float brakeStr, float dt); // brakeStr: 0 - 1
+	void applyBrake(float brakeAmount, float dt); // brakeAmount: 0 - 1
 
 	float getSteer() const { return steer; }
 	void setSteer(float degrees) { steer = degrees; }
@@ -50,33 +65,55 @@ private:
 	void applyForceToCarInMountPoint(const physx::PxVec3& localForce);
 	float consumeGrip(float forceDesired);
 
+	/* Variables del modelo fisico: (tecnicamente constantes aunque se puedan cambiar desde la GUI)
+		- vehicleBody: Referencia al cuerpo donde se engancha la rueda.
+		- mountPoint: Punto de montaje de la rueda en espacio local respecto del cuerpo. (m)
+		- forward: Direccion de rotacion de la rueda.
+		- wheelRadius: Radio de la rueda. (m)
+		- rollResistanceCoeff: Resistencia al rodamiento de la rueda. (N/N) (Newtons de fuerza de resistencia por newtons de peso en la rueda)
+		- tiresFrictionCoeff: Capacidad de producir fuerza del neumatico. (N/N) (Newtons de fuerza de agarre por newtons de peso en la rueda)
+		- brakeCoeff: Factor multiplicativo de la fuerza producida por los frenos.
+		- suspRestLength: Longitud de reposo de la suspension de la rueda. (m)
+		- suspStiffness: Rigidez del muelle de la suspension. (N/m)
+		- suspDamping: Amortiguamiento de la suspension. (N*s/m)
+		
+		Valores que pueden cambiar en cada actualizacion:
+		- steer: Desviacion de la direccion en la que mira la rueda. (rad)
+		- suspLength: Longitud de la suspension tras la ultima actualizacion. (m)
+		- suspPrevCompression: Compresion de la suspension en la actualizacion anterior. (m)
+		- isGrounded: Indica si la rueda esta tocando el suelo tras la ultima actualizacion.
+		- longitudinalForce: Acumulador de fuerzas longitudinales en la actualizacion actual. (N)
+		- wheelGripBudget: Fuerza maxima que el neumatico puede producir en esta actualizacion. (N)
+		- wheelLoad: Peso que cae del cuerpo sobre la rueda. (N)
+	*/
+
 	physx::PxRigidDynamic* vehicleBody;
-	physx::PxVec3 mountPoint; // Local al cuerpo del vehiculo
-	physx::PxVec3 forward; // Local al cuerpo del vehiculo
-	float steer = 0.f;
+	physx::PxVec3 mountPoint;
+	physx::PxVec3 forward;
 	float wheelRadius;
-	float rollResistance;
+	float rollResistanceCoeff;
 	float tiresFrictionCoeff;
-	float restLength; // k
-	float stiffness; // k
-	float damping; // c
 	float brakeCoeff;
-	float suspensionLength;
-	float prevCompression = 0.f;
+	float suspRestLength;
+	float suspStiffness;
+	float suspDamping;
+
+	float steer = 0.f;
+	float suspLength;
+	float suspPrevCompression = 0.f;
 	bool isGrounded = false;
 
-	// Force to be applied in the next update
 	float longitudinalForce = 0.f;
-
-	float wheelGripBudget = 0.f; // Each force applied to the wheel consumes grip budget, if no budget is available, no force may be made (no budget is when wheelGripBudget == wheelLoad * tiresFrictionCoeff)
+	float wheelGripBudget = 0.f;
 	float wheelLoad = 0.f;
-	float totalRotation = 0.f; // Rotation to render the wheel rotated depending on distance translated
 
 	// Gui
-	std::vector<float> suspensionLengthSampels;
+	std::vector<float> suspensionLengthSamples; // Historial de longitudes de la suspension (Para dibujar la grafica en la UI)
 
-	std::string tireMeshName;
-	bool flipMesh;
-	physx::PxVec3 wheelScale;
+	// Render
+	std::string tireMeshName; // Nombre del modelo de la rueda
+	bool flipMesh; // Indica si invertir el modelo transversalmente
+	physx::PxVec3 wheelScale; // Escala de la rueda al renderizarla
+	float totalRotation = 0.f; // rotacion total acumulada de la rueda (para dibujarla girando)
 };
 

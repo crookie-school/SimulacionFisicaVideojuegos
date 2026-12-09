@@ -11,14 +11,17 @@ Car::Car(const physx::PxVec3& spawnPosition, const std::string& meshPath, const 
     carFrontArea(carDesc.carSize.x* carDesc.carSize.z),
     carMeshName(meshPath)
 {
-    frW.setMountPoint({ -wheelsDesc.wheelMountPoint.x, wheelsDesc.wheelMountPoint.y, wheelsDesc.wheelMountPoint.z }); 
-    flW.setMountPoint({ wheelsDesc.wheelMountPoint.x, wheelsDesc.wheelMountPoint.y, wheelsDesc.wheelMountPoint.z }); frW.setFlipMesh(true);
-    brW.setMountPoint({ -wheelsDesc.wheelMountPoint.x, wheelsDesc.wheelMountPoint.y, -wheelsDesc.wheelMountPoint.z });
-    blW.setMountPoint({ wheelsDesc.wheelMountPoint.x, wheelsDesc.wheelMountPoint.y, -wheelsDesc.wheelMountPoint.z }); brW.setFlipMesh(true);
+    // Montamos las ruedas en el sitio (En este caso el coche sobrescribe la montura que traen y usa la de una para montar todas de forma simetrica
+    frW.setMountPoint({ -wheelsDesc.mountPoint.x, wheelsDesc.mountPoint.y, wheelsDesc.mountPoint.z }); 
+    flW.setMountPoint({ wheelsDesc.mountPoint.x, wheelsDesc.mountPoint.y, wheelsDesc.mountPoint.z }); frW.setFlipMesh(true);
+    brW.setMountPoint({ -wheelsDesc.mountPoint.x, wheelsDesc.mountPoint.y, -wheelsDesc.mountPoint.z });
+    blW.setMountPoint({ wheelsDesc.mountPoint.x, wheelsDesc.mountPoint.y, -wheelsDesc.mountPoint.z }); brW.setFlipMesh(true);
 
+    // Enganchamos las ruedas de atras al motor (simulando un coche rear wheel drive)
     engine.attachWheel(&brW);
     engine.attachWheel(&blW);
 
+    // Creamos el cuerpo fisico del coche
     physx::PxMaterial* carMat = Physics::get().createMaterial(0.5, 0.5, 0.5);
     physx::PxShape* cube = Physics::get().createShape(physx::PxBoxGeometry(carDesc.carSize / 2.f), carMat);
     cube->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, false);
@@ -35,8 +38,10 @@ void Car::update(float dt)
     const float airRestistance = 0.5 * 0.3f * carFrontArea * 1.29f;
     carBody->addForce(-airRestistance * carVel * carVel.magnitude());
 
+    // Actualizamos el motor
     engine.update(dt);
 
+    // Actualizamos cada rueda
     frW.update(dt);
     flW.update(dt);
     brW.update(dt);

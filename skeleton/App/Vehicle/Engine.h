@@ -6,13 +6,23 @@
 #include "../../ImGui/imgui.h"
 #include "Wheel.h"
 
+/*
+	Descriptor del motor:
+	- differentialRatio: ratio del diferencial. (N/N)
+	- transmissionEficciency: cantidad de fuerza perdida por la transmision. (N/N)
+	- idleRPM: RPM base del motor (cuando no se le inyecta combustible). (RPM)
+	- gears: vector con los ratios de cada cambio. (N/N)
+	- RPMtoTorqueCurve: vector con los puntos de la grafica del torque.
+		- Cada punto es un par <RPM, torque> que dice el torque que puede producir el motor dado un cierto RPM.
+		- Cada punto se interpola linealmente.
+*/
 struct EngineDesc
 {
 	float differentialRatio;
 	float transmissionEfficieny = 0.7f;
 	float idleRPM = 1000.f;
 	std::vector<float> gears;
-	std::vector<std::pair<float, float>> RPMtoTorqueCurve; // <RPM, torque> pairs
+	std::vector<std::pair<float, float>> RPMtoTorqueCurve; // pares <RPM, torque>
 };
 
 class Engine
@@ -42,14 +52,31 @@ private:
 
 	float getTorqueFromRPM(float rpm);
 
-	float throttlePosition = 0.f;
-	float currRPM = 0.f;
-	float idleRPM;
+	/*
+		Variables del modelo del motor: (constantes)
+		- differentialRatio: ratio del diferencial. (N/N)
+		- transmissionEficciency: cantidad de fuerza perdida por la transmision. (N/N)
+		- idleRPM: RPM base del motor (cuando no se le inyecta combustible). (RPM)
+		- gears: vector con los ratios de cada cambio. (N/N)
+		- RPMtoTorqueCurve: vector con los puntos de la grafica del torque.
+			- Cada punto es un par <RPM, torque> que dice el torque que puede producir el motor dado un cierto RPM.
+			- Cada punto se interpola linealmente.
+		- wheelsAttached: vector con referencias a las ruedas que reciben torque del motor.
+
+		Variables que pueden cambiar en cada actualizacion:
+		- throttlePosition: Posicion del pedal del acelerador (0 - 1)
+		- currRPM: RPM actuales del motor (RPM)
+		- currentGear: Marcha actual del motor. (indice al vector de cambios)
+	*/
 	float differentialRatio;
 	float transmissionEfficieny;
-	int currentGear = 0;
+	float idleRPM;
 	std::vector<float> gears;
 	std::vector<std::pair<float, float>> RPMtoTorqueCurve;
 	std::vector<Wheel*> wheelsAttached;
+
+	float throttlePosition = 0.f;
+	float currRPM = 0.f;
+	int currentGear = 0;
 };
 

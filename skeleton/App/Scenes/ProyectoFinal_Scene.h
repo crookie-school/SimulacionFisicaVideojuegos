@@ -36,14 +36,14 @@ public:
 
         // Vehiculo
         WheelDesc wheelDesc;
-        wheelDesc.wheelMountPoint = { 0.5f, -0.3f, 0.7f };
-        wheelDesc.forwardDir = { 0.f, 0.f, 1.f };
+        wheelDesc.mountPoint = { 0.5f, -0.3f, 0.7f };
+        wheelDesc.forward = { 0.f, 0.f, 1.f };
         wheelDesc.wheelRadius = 0.3f;
         wheelDesc.suspRestLength = 0.3f;
         wheelDesc.suspStiffness = 35000;
         wheelDesc.suspDamping = 3000;
         wheelDesc.tiresFrictionCoeff = 0.9f;
-        wheelDesc.rollResistance = 0.05f;
+        wheelDesc.rollResistanceCoeff = 0.05f;
         wheelDesc.brakeCoeff = 0.3;
         wheelDesc.meshName = "Assets/wheel-default.obj";
 
