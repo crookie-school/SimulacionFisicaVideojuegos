@@ -56,7 +56,7 @@ void Car::render()
     brW.render();
     blW.render();
     
-    Renderer::get().renderMeshModel(ModelLibrary::get().getModel(carMeshName), "body", carBody->getGlobalPose() * physx::PxTransform(0, -0.7f, 0), {1.f, 1.f, 1.f});
+    Renderer::get().renderMeshModel(ModelLibrary::get().getModel(carMeshName), "body", carBody->getGlobalPose() * physx::PxTransform(0, -0.7f, 0), { 1.f, 1.f, 1.f }, { color.x, color.y, color.z, 1.f});
 }
 
 void Car::drawGui()

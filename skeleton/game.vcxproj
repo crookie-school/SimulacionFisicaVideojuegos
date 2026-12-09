@@ -306,7 +306,7 @@
     <ClInclude Include="App\Practica5\SolidoRigido.h" />
     <ClInclude Include="App\Practica5\TorbellinoSR.h" />
     <ClInclude Include="App\Practica5\VientoSR.h" />
-    <ClInclude Include="App\SceneObstacle.h" />
+    <ClInclude Include="App\Map.h" />
     <ClInclude Include="App\Scenes\EjerciciosCuaterniones.h" />
     <ClInclude Include="App\Scenes\EscenaSolidosRigidos.h" />
     <ClInclude Include="App\Scenes\ProyectoFinal_Scene.h" />
