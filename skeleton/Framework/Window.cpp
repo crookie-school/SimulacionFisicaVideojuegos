@@ -21,7 +21,7 @@ Window::Window(WindowDesc desc)
 	glutPassiveMotionFunc(s_motion);
 	glutReshapeFunc(s_reshape);
 	glutCloseFunc(s_close);
-	glutMouseWheelFunc(ImGui_ImplGLUT_MouseWheelFunc);
+	glutMouseWheelFunc(s_mouseWheel);
 	glutSpecialFunc(ImGui_ImplGLUT_SpecialFunc);
 	glutSpecialUpFunc(ImGui_ImplGLUT_SpecialUpFunc);
 }
@@ -53,6 +53,12 @@ void Window::s_mouse(int b, int s, int x, int y)
 {
 	if (auto* w = static_cast<Window*>(glutGetWindowData()))
 		w->mouse(b, s, x, y);
+}
+
+void Window::s_mouseWheel(int b, int d, int x, int y)
+{
+	if (auto* w = static_cast<Window*>(glutGetWindowData()))
+		w->mouseWheel(b, d, x, y);
 }
 
 void Window::s_reshape(int w_, int h_)
@@ -96,6 +102,14 @@ void Window::mouse(int button, int state, int x, int y)
 	if (ImGui::GetIO().WantCaptureMouse) return;
 
 	for (IInputEventListener* inputListener : inputListeners) inputListener->onMouseButton(button, state, x, y);
+}
+
+void Window::mouseWheel(int button, int dir, int x, int y)
+{
+	ImGui_ImplGLUT_MouseWheelFunc(button, dir, x, y);
+	if (ImGui::GetIO().WantCaptureMouse) return;
+
+	for (IInputEventListener* inputListener : inputListeners) inputListener->onMouseWheel(button, dir, x, y);
 }
 
 void Window::reshape(int w, int h)

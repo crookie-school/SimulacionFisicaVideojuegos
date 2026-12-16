@@ -24,6 +24,7 @@ public:
 	virtual void onKeyDown(unsigned char k) = 0;
 	virtual void onKeyUp(unsigned char k) = 0;
 	virtual void onMouseButton(int b, int s, int x, int y) = 0;
+	virtual void onMouseWheel(int b, int s, int x, int y) {}
 	virtual void onMouseMove(int x, int y) = 0;
 };
 
@@ -46,6 +47,7 @@ private:
 	static void s_keyboard(unsigned char k, int x, int y);
 	static void s_keyboardUp(unsigned char k, int x, int y);
 	static void s_mouse(int b, int s, int x, int y);
+	static void s_mouseWheel(int b, int d, int x, int y);
 	static void s_reshape(int w_, int h_);
 	static void s_close();
 
@@ -56,6 +58,8 @@ private:
 	void keyboardUp(unsigned char key, int x, int y);
 
 	void mouse(int button, int state, int x, int y);
+
+	void mouseWheel(int button, int dir, int x, int y);
 
 	void reshape(int w, int h);
 

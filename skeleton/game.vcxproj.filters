@@ -35,6 +35,7 @@
     <ClCompile Include="App\Practica5\VientoSR.cpp" />
     <ClCompile Include="App\Practica5\MuelleSR.cpp" />
     <ClCompile Include="App\Practica5\ExplosionSR.cpp" />
+    <ClCompile Include="App\CameraMan.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ImGui\imconfig.h" />
@@ -88,6 +89,7 @@
     <ClInclude Include="App\Practica5\MuelleSR.h" />
     <ClInclude Include="App\Practica5\ExplosionSR.h" />
     <ClInclude Include="App\ForceGenerator.h" />
+    <ClInclude Include="App\CameraMan.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Render">

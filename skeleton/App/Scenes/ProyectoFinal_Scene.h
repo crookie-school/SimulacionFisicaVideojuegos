@@ -9,6 +9,7 @@
 
 #include "../Vehicle/Car.h"
 #include "../Map.h"
+#include "../CameraMan.h"
 
 class ProyectoFinal_Scene :
     public Scene
@@ -58,17 +59,15 @@ public:
         car->changeGear(1);
 
         map = new Map(5.f);
+
+        cameraMan = new CameraMan(camera, 10.f);
+        camera->setEye({ 10.f, 10.f, 10.f });
     }
 
     void update(double dt) override
     {
-        physx::PxVec3 carVel = car->getVelocity();
-        physx::PxVec3 carDir = car->getDirection();
-        float velInDir = carDir.dot(carVel) * 10 + 20;
-        float dis = physx::PxMin(physx::PxSqrt(physx::PxMax(velInDir, 30.f)), 30.f);
-        physx::PxVec3 camOff = PxVec3{ -carDir.x, 0, -carDir.z} *dis + PxVec3(0, 5, 0);
-        physx::PxVec3 camPos = car->getPosition() + camOff;
-        camera->setCameraPosition(camPos, car->getPosition() - camPos);
+        cameraMan->setTarget(car->getPosition());
+        cameraMan->update(dt);
 
         car->update(dt);
 
@@ -118,6 +117,7 @@ public:
     {
         delete car;
         delete map;
+        delete cameraMan;
 
         Physics::get().restartScene();
     }
@@ -128,5 +128,7 @@ private:
     physx::PxMaterial* floorMat;
     physx::PxRigidStatic* floor;
     Map* map;
+
+    CameraMan* cameraMan;
 };
 

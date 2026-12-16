@@ -23,6 +23,8 @@ public:
 		prevMouseM = mouseM;
 
 		prevMouseX = mouseX; prevMouseY = mouseY;
+
+		wheel = 0;
 	}
 
 	bool isKeyDown(unsigned char k) { return keyStates[k]; }
@@ -50,6 +52,8 @@ public:
 	void getMousePos(int& x, int& y) { x = mouseX; y = mouseY; }
 	void getMouseDelta(int& dx, int& dy) { dx = mouseX - prevMouseX; dy = mouseY - prevMouseY; }
 
+	int wasWheelJustSpun() { return wheel; }
+
 	void onKeyDown(unsigned char k) override { keyStates[k] = true; }
 	void onKeyUp(unsigned char k) override { keyStates[k] = false; }
 	void onMouseButton(int b, int s, int x, int y) override
@@ -62,6 +66,7 @@ public:
 		}
 	}
 	void onMouseMove(int x, int y) override { mouseX = x; mouseY = y; }
+	void onMouseWheel(int b, int d, int x, int y) override { wheel = d; }
 
 private:
 	Input()
@@ -77,6 +82,7 @@ private:
 	int prevMouseX = 0, prevMouseY = 0;
 	bool mouseL = 0, mouseR = 0, mouseM = 0;
 	bool prevMouseL = 0, prevMouseR = 0, prevMouseM = 0;
+	int wheel = 0;
 
 	bool keyStates[256];
 	bool prevKeyStates[256];
