@@ -34,22 +34,23 @@ public:
         wheelDesc.mountPoint = { 0.5f, -0.3f, 0.7f };
         wheelDesc.forward = { 0.f, 0.f, 1.f };
         wheelDesc.wheelRadius = 0.3f;
+        wheelDesc.wheelMass = 15.f;
         wheelDesc.suspRestLength = 0.3f;
         wheelDesc.suspStiffness = 35000;
         wheelDesc.suspDamping = 3000;
-        wheelDesc.tiresFrictionCoeff = 0.7f;
+        wheelDesc.tiresFrictionCoeff = 0.9f;
         wheelDesc.rollResistanceCoeff = 0.012f;
         wheelDesc.rollResistanceSpeedCoeff = 0.0003f;
-        wheelDesc.brakeCoeff = 0.8;
+        wheelDesc.maxBrakeTorque = 2000;
         wheelDesc.meshName = "Assets/wheel-default.obj";
 
         EngineDesc engineDesc;
         engineDesc.differentialRatio = 3.42f;
         engineDesc.transmissionEfficieny = 0.7f;
         engineDesc.gears = { -2.9, 2.66, 1.78, 1.3, 1.0, 0.74, 0.5 };
-        engineDesc.RPMtoTorqueCurve = { {1000, 410}, {1500, 450}, { 2000, 480 }, {3000, 400}, {4500, 400}, {6000, 370} };
+        engineDesc.RPMtoTorqueCurve = { {1000, 310}, {1500, 350}, { 2000, 380 }, {3000, 400}, {4500, 400}, {6000, 370} };
         engineDesc.idleRPM = 1000.f;
-
+        
         CarDesc carDesc;
         carDesc.carSize = { 1.5f, 0.8f, 2.2f };
         carDesc.mass = 1500.f;
@@ -65,7 +66,7 @@ public:
         physx::PxVec3 carDir = car->getDirection();
         float velInDir = carDir.dot(carVel) * 10 + 20;
         float dis = physx::PxMin(physx::PxSqrt(physx::PxMax(velInDir, 30.f)), 30.f);
-        physx::PxVec3 camOff = PxVec3{ -carDir.x, 0, -carDir.z } * dis + PxVec3(0, 5, 0);
+        physx::PxVec3 camOff = PxVec3{ -carDir.x, 0, -carDir.z} *dis + PxVec3(0, 5, 0);
         physx::PxVec3 camPos = car->getPosition() + camOff;
         camera->setCameraPosition(camPos, car->getPosition() - camPos);
 
@@ -74,7 +75,7 @@ public:
         if (Input::get().isKeyDown('i')) car->setThrottlePos(1.f);
         else car->setThrottlePos(0.f);
 
-        if (Input::get().isKeyDown('k')) car->brake(0.5f, dt);
+        if (Input::get().isKeyDown('k')) car->brake(0.5f);
 
         if (Input::get().isKeyDown('j')) car->setSteer(std::fmin(car->getSteer() + PxPi * dt, PxPi/7));
         else if (Input::get().isKeyDown('l')) car->setSteer(std::fmax(car->getSteer() - PxPi * dt, -PxPi/7));
@@ -92,7 +93,7 @@ public:
             car->changeGear(gear);
         }
 
-        if (Input::get().isKeyDown(' ')) car->pullHandbrake(1.f, dt);
+        if (Input::get().isKeyDown(' ')) car->pullHandbrake(1.f);
     }
 
     void drawGui() override

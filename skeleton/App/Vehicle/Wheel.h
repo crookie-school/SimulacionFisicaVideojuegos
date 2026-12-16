@@ -34,7 +34,8 @@ struct WheelDesc
 		rollResistanceCoeff,
 		rollResistanceSpeedCoeff,
 		tiresFrictionCoeff,
-		brakeCoeff;
+		maxBrakeTorque,
+		wheelMass;
 	std::string meshName;
 	bool flipMesh = false;
 };
@@ -47,12 +48,16 @@ public:
 	void setMountPoint(physx::PxVec3 mount) { mountPoint = mount; }
 
 	void applyTorque(float torque);
-	void applyBrake(float brakeAmount, float dt); // brakeAmount: 0 - 1
+	void applyBrake(float brakeAmount); // brakeAmount: 0 - 1
 
 	float getSteer() const { return steer; }
 	void setSteer(float degrees) { steer = degrees; }
 
 	void update(float dt);
+
+	void updateSmoke(float dt);
+
+	void updateTireModel(float dt);
 
 	void render();
 
@@ -65,9 +70,11 @@ public:
 	void setWheelRadius(float radius);
 
 private:
+	void updateSuspension(float dt);
 	physx::PxVec3 getMountPointGlobal() const;
 	void applyForceToCarInMountPoint(const physx::PxVec3& localForce);
 	float consumeGrip(const float & forceDesired);
+	float pacejka(float D, float C, float B, float E, float x);
 
 	/* Variables del modelo fisico: (tecnicamente constantes aunque se puedan cambiar desde la GUI)
 		- vehicleBody: Referencia al cuerpo donde se engancha la rueda.
@@ -99,17 +106,25 @@ private:
 	float rollResistanceCoeff;
 	float rollResistanceSpeedCoeff;
 	float tiresFrictionCoeff;
-	float brakeCoeff;
+
+	float maxBrakeTorque;
+	float brakeInput = 0.f;
+
 	float suspRestLength;
 	float suspStiffness;
 	float suspDamping;
+
+	float wheelMass;
+	float wheelInertia;
+	float wheelRotation = 0.f; // rotacion total acumulada de la rueda (para dibujarla girando)
+	float wheelAngVel = 0.f;
 
 	float steer = 0.f;
 	float suspLength;
 	float suspPrevCompression = 0.f;
 	bool isGrounded = false;
 
-	float longitudinalForce = 0.f;
+	float accDriveTorque = 0.f;
 	float wheelGripBudget = 0.f;
 	float wheelLoad = 0.f;
 
@@ -120,7 +135,6 @@ private:
 	std::string tireMeshName; // Nombre del modelo de la rueda
 	bool flipMesh; // Indica si invertir el modelo transversalmente
 	physx::PxVec3 wheelScale; // Escala de la rueda al renderizarla
-	float totalRotation = 0.f; // rotacion total acumulada de la rueda (para dibujarla girando)
 
 	// Particulas
 	ParticleSystem smokeSys; // Sistema de particulas del humo de la rueda

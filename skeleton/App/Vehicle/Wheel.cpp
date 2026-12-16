@@ -12,10 +12,12 @@ Wheel::Wheel(PxRigidDynamic* vehicleBody, const WheelDesc& desc) :
 	suspRestLength(desc.suspRestLength),
 	suspStiffness(desc.suspStiffness),
 	suspDamping(desc.suspDamping),
-	brakeCoeff(desc.brakeCoeff),
+	maxBrakeTorque(desc.maxBrakeTorque),
 	suspLength(desc.suspRestLength),
 	tireMeshName(desc.meshName),
 	flipMesh(desc.flipMesh),
+	wheelMass(desc.wheelMass),
+	wheelInertia(0.5f * desc.wheelMass * desc.wheelRadius * desc.wheelRadius),
 	smokeSys(),
 	smokeGen(20, ParticleGenerationConfig{
 			1.f, 0.f,
@@ -32,46 +34,97 @@ Wheel::Wheel(PxRigidDynamic* vehicleBody, const WheelDesc& desc) :
 }
 
 // Aplica un torque a la rueda
-void Wheel::applyTorque(float torque)
-{
-	if (!isGrounded) return;
-
-	// Pasamos de torque a fuerza final y la acumulamos
-	const float driveStrength = torque / wheelRadius;
-	longitudinalForce += driveStrength;
+void Wheel::applyTorque(float torque){
+	accDriveTorque += torque;
 }
 
 // Aplica una fuerza de frenado
-void Wheel::applyBrake(float brakeAmount, float dt)
+void Wheel::applyBrake(float brakeAmount)
 {
-	if (!isGrounded) return;
-
-	// Punto de montaje en coordenadas globales
-	const physx::PxVec3 mountPointGlobal = getMountPointGlobal();
-
-	// Obtenemos la velocidad del vehiculo (sist. ref. global) y la direccion en la que mira la rueda (tambien en sist. ref. global)
-	const physx::PxVec3 forwardGlobal = vehicleBody->getGlobalPose().rotate(physx::PxQuat(steer, { 0, 1, 0 }).rotate(forward)); // Cogemos la direccion en coordenadas globales de la rueda
-	const physx::PxVec3 vel = physx::PxRigidBodyExt::getVelocityAtPos(*vehicleBody, mountPointGlobal); // Cogemos la velocidad actual del cuerpo en la posicion de la rueda
-	const float vForward = vel.dot(forwardGlobal);
-
-	// Calculamos una fuerza que intenta detener el coche instantaneamente
-	const float massOnWheel = wheelLoad / 9.81f;
-
-	// Calculamos la fuerza de frenado producida
-	float brakeStrength = -vForward * massOnWheel * brakeCoeff * brakeAmount / dt;
-	brakeStrength = physx::PxClamp(brakeStrength, -wheelLoad*tiresFrictionCoeff, wheelLoad * tiresFrictionCoeff);
-	longitudinalForce += brakeStrength;
+	brakeInput = brakeAmount;
 }
 
 void Wheel::update(float dt)
 {
-	// Actualizamos el humo
+	updateSuspension(dt);
+
+	updateTireModel(dt);
+
+	updateSmoke(dt);
+}
+
+void Wheel::updateSmoke(float dt)
+{
+	const physx::PxVec3 origin = getMountPointGlobal();
+
 	smokeSys.update(dt);
+	if (wheelGripBudget > tiresFrictionCoeff * wheelLoad) {
+		smokeGen.setPosition(origin);
+		smokeGen.generate(smokeSys, 1);
+	}
+}
 
-	// Reiniciamos el presupuesto de agarre
-	wheelGripBudget = 0;
+void Wheel::updateTireModel(float dt)
+{
+	const physx::PxVec3 origin = getMountPointGlobal();
 
-	// Posicion de origen de la rueda (global)
+	// Obtenemos la velocidad del vehiculo (sist. ref. global) y la direccion en la que mira la rueda (tambien en sist. ref. global)
+	const physx::PxVec3 forwardGlobal = vehicleBody->getGlobalPose().rotate(physx::PxQuat(steer, { 0, 1, 0 }).rotate(forward)); // Cogemos la direccion en coordenadas globales de la rueda
+	const physx::PxVec3 sideGlobal = vehicleBody->getGlobalPose().rotate({ 0.f, 1.f, 0.f }).cross(forwardGlobal); // Cogemos el vector perpendicular de la direccion de la rueda, tambien en global
+	const physx::PxVec3 vel = physx::PxRigidBodyExt::getVelocityAtPos(*vehicleBody, origin); // Cogemos la velocidad actual del cuerpo en la posicion de la rueda
+
+	// Calculamos la cantidad de velocidad que hay en los ejes de cada rueda
+	const float vForward = vel.dot(forwardGlobal);
+	const float vSide = vel.dot(sideGlobal);
+
+	// Calculamos la resistencia al rodamiento (resistencia al movimiento de frente)
+	const float crr = rollResistanceCoeff + rollResistanceSpeedCoeff * vel.magnitude();
+	const float rollResStrength = -crr * wheelLoad * physx::PxSign(vForward);
+
+
+	// Calculamos la resistencia al derrape (resistencia al movimiento lateral)
+	float fwdClamped = physx::PxMax(physx::PxAbs(vForward), 1.f);
+	const float slipAngle = physx::PxAtan2(vSide, fwdClamped);
+	float sideStrength = -pacejka(tiresFrictionCoeff * wheelLoad, 1.9, 10, 0.97, slipAngle);
+	const float maxStop = (wheelLoad / 9.81f) * physx::PxAbs(vSide) / dt;
+	sideStrength = physx::PxClamp(sideStrength, -maxStop, maxStop);
+
+	float slipRatio = (wheelAngVel * wheelRadius - vForward) / fwdClamped;
+	float fwdStrength = pacejka(tiresFrictionCoeff * wheelLoad, 1.9, 10, 0.97, slipRatio);
+
+	// Integramos la velocidad angular
+	const float wRoll = vForward / wheelRadius;
+	const float wFree = wheelAngVel + accDriveTorque / wheelInertia * dt;
+	float wNew = wFree - fwdStrength * wheelRadius / wheelInertia * dt;
+	if ((wFree - wRoll) * (wNew - wRoll) < 0.f) wNew = wRoll;
+
+	fwdStrength = (accDriveTorque - wheelInertia * (wNew - wheelAngVel) / dt) / wheelRadius;
+
+	wheelAngVel = wNew;
+
+	float dAngVel = (maxBrakeTorque * brakeInput) * dt / wheelInertia;
+    wheelAngVel = PxAbs(wheelAngVel) <= dAngVel ? 0.f :wheelAngVel - PxSign(wheelAngVel) * dAngVel;
+
+	// Integramos la rotacion de la rueda
+	wheelRotation += wheelAngVel * dt;
+	wheelRotation = std::fmod(wheelRotation, physx::PxTwoPi);
+
+	// Aplicamos las fuerzas
+	physx::PxVec3 totalForce = forwardGlobal * (fwdStrength + rollResStrength) + sideGlobal * sideStrength;
+	wheelGripBudget = totalForce.magnitude();
+	if (totalForce.magnitude() > tiresFrictionCoeff * wheelLoad)
+	{
+		totalForce.normalize();
+		totalForce *= tiresFrictionCoeff * wheelLoad;
+	}
+	physx::PxRigidBodyExt::addForceAtPos(*vehicleBody, totalForce, origin);
+
+	accDriveTorque = 0;
+	brakeInput = 0;
+}
+
+void Wheel::updateSuspension(float dt)
+{
 	const physx::PxVec3 origin = getMountPointGlobal();
 
 	// Lanzamos un rayo para ver el punto de contacto de la rueda con el suelo
@@ -99,51 +152,6 @@ void Wheel::update(float dt)
 	// F = k*x + c*v
 	wheelLoad = physx::PxMax(0.f, suspStiffness * compression + suspDamping * compressionVel);
 	applyForceToCarInMountPoint({ 0.f, wheelLoad, 0.f });
-
-	// Obtenemos la velocidad del vehiculo (sist. ref. global) y la direccion en la que mira la rueda (tambien en sist. ref. global)
-	const physx::PxVec3 forwardGlobal = vehicleBody->getGlobalPose().rotate(physx::PxQuat(steer, { 0, 1, 0 }).rotate(forward)); // Cogemos la direccion en coordenadas globales de la rueda
-	const physx::PxVec3 sideGlobal = vehicleBody->getGlobalPose().rotate({ 0.f, 1.f, 0.f }).cross(forwardGlobal); // Cogemos el vector perpendicular de la direccion de la rueda, tambien en global
-	const physx::PxVec3 vel = physx::PxRigidBodyExt::getVelocityAtPos(*vehicleBody, origin); // Cogemos la velocidad actual del cuerpo en la posicion de la rueda
-
-	// Calculamos la cantidad de velocidad que hay en los ejes de cada rueda
-	const float vForward = vel.dot(forwardGlobal);
-	const float vSide = vel.dot(sideGlobal);
-
-	// Calculamos la resistencia al rodamiento (resistencia al movimiento de frente)
-	const float crr = rollResistanceCoeff + rollResistanceSpeedCoeff * vel.magnitude();
-	const float rollResStrength = -crr * wheelLoad * physx::PxSign(vForward);
-	longitudinalForce += rollResStrength;
-
-	// Calculamos la fuerza total longitudinal
-	//longitudinalForce = consumeGrip(longitudinalForce);
-
-	// Calculamos la resistencia al derrape (resistencia al movimiento lateral)
-	const float massOnTheWheel = wheelLoad / 9.81f;
-	float sideSlideResStrength = -vSide * massOnTheWheel / dt;
-	sideSlideResStrength = PxClamp(sideSlideResStrength, -tiresFrictionCoeff * wheelLoad, tiresFrictionCoeff * wheelLoad);
-	//sideSlideResStrength = consumeGrip(sideSlideResStrength);
-
-	// Aplicamos las fuerzas
-	const physx::PxVec3 forwAxisForce = forwardGlobal * longitudinalForce;
-	const physx::PxVec3 sideAxisForce = sideGlobal * sideSlideResStrength;
-	physx::PxVec3 totalForce = forwAxisForce + sideAxisForce;
-	wheelGripBudget = totalForce.magnitude();
-	if (totalForce.magnitude() > tiresFrictionCoeff * wheelLoad)
-	{
-		totalForce.normalize();
-		totalForce *= tiresFrictionCoeff * wheelLoad;
-
-		smokeGen.setPosition(hitData.block.position);
-		smokeGen.setVelocity(-vel * 0.3f);
-		smokeGen.generate(smokeSys, 1);
-	}
-	physx::PxRigidBodyExt::addForceAtPos(*vehicleBody, totalForce, origin);
-
-	longitudinalForce = 0;
-
-	// Integramos la rotacion de la rueda (para el render)
-	totalRotation += (vForward / wheelRadius) * dt;
-	totalRotation = std::fmod(totalRotation, physx::PxTwoPi);
 }
 
 void Wheel::render()
@@ -153,7 +161,7 @@ void Wheel::render()
 	const physx::PxTransform wheelGlobPos = vehicleBody->getGlobalPose() *
 		physx::PxTransform(wheelLocalMountPoint) *
 		physx::PxTransform(physx::PxQuat(steer, { 0.f, 1.f, 0.f })) * // Rotamos visualmente la rueda segun el giro
-		physx::PxTransform(physx::PxQuat(totalRotation, { 1.f, 0.f, 0.f })); // Rotamos la rueda segun la distancia que se mueve
+		physx::PxTransform(physx::PxQuat(wheelRotation, { 1.f, 0.f, 0.f })); // Rotamos la rueda segun la distancia que se mueve
 
 	// Obtenemos el modelo
 	Model& wheelMesh = ModelLibrary::get().getModel(tireMeshName);
@@ -209,14 +217,13 @@ void Wheel::drawGui()
 // Devuelve la velocidad lineal del cuerpo en el punto de montaje de la rueda
 float Wheel::getWheelAngularVelocity() const
 {
-	const physx::PxVec3 linVel = physx::PxRigidBodyExt::getVelocityAtPos(*vehicleBody, getMountPointGlobal());
-
-	return linVel.magnitude() / wheelRadius;
+	return wheelAngVel;
 }
 
 void Wheel::setWheelRadius(float radius)
 {
 	wheelRadius = radius;
+	wheelInertia = 0.5f * wheelMass * wheelRadius * wheelRadius;
 
 	// Corregimos las escala para que se vea correctamente respecto al nuevo radio
 	Model& wheelMesh = ModelLibrary::get().getModel(tireMeshName);
@@ -253,4 +260,9 @@ float Wheel::consumeGrip(const float& forceDesired)
 
 	// Devolvemos la fuerza resultante
 	return finalForce;
+}
+
+float Wheel::pacejka(float D, float C, float B, float E, float x)
+{
+	return D * physx::PxSin(C * physx::PxAtan(B*x - E*(B*x - physx::PxAtan(B*x))));
 }

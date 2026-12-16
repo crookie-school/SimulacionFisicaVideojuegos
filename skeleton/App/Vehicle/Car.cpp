@@ -89,10 +89,10 @@ void Car::drawGui()
     static float brakes;
     if (ImGui::VSliderFloat("##brake", { 80, 150 }, &brakes, 0, 1, "%.2f\nBrake"))
     {
-        frW.applyBrake(brakes, ImGui::GetIO().DeltaTime);
-        flW.applyBrake(brakes, ImGui::GetIO().DeltaTime);
-        brW.applyBrake(brakes, ImGui::GetIO().DeltaTime);
-        blW.applyBrake(brakes, ImGui::GetIO().DeltaTime);
+        frW.applyBrake(brakes);
+        flW.applyBrake(brakes);
+        brW.applyBrake(brakes);
+        blW.applyBrake(brakes);
     }
     ImGui::SameLine();
 
