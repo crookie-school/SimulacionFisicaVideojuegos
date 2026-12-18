@@ -72,8 +72,6 @@ public:
 private:
 	void updateSuspension(float dt);
 	physx::PxVec3 getMountPointGlobal() const;
-	void applyForceToCarInMountPoint(const physx::PxVec3& localForce);
-	float consumeGrip(const float & forceDesired);
 	float pacejka(float D, float C, float B, float E, float x);
 
 	/* Variables del modelo fisico: (tecnicamente constantes aunque se puedan cambiar desde la GUI)
@@ -95,7 +93,7 @@ private:
 		- suspPrevCompression: Compresion de la suspension en la actualizacion anterior. (m)
 		- isGrounded: Indica si la rueda esta tocando el suelo tras la ultima actualizacion.
 		- longitudinalForce: Acumulador de fuerzas longitudinales en la actualizacion actual. (N)
-		- wheelGripBudget: Fuerza maxima que el neumatico puede producir en esta actualizacion. (N)
+		- finalForceApplied: Fuerza maxima que el neumatico puede producir en esta actualizacion. (N)
 		- wheelLoad: Peso que cae del cuerpo sobre la rueda. (N)
 	*/
 
@@ -125,8 +123,11 @@ private:
 	bool isGrounded = false;
 
 	float accDriveTorque = 0.f;
-	float wheelGripBudget = 0.f;
+	float finalForceApplied = 0.f;
 	float wheelLoad = 0.f;
+
+	float slipRatio = 0.f;
+	float slipAngle = 0.f;
 
 	// Gui
 	std::vector<float> suspensionLengthSamples; // Historial de longitudes de la suspension (Para dibujar la grafica en la UI)

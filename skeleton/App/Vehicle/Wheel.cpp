@@ -58,7 +58,9 @@ void Wheel::updateSmoke(float dt)
 	const physx::PxVec3 origin = getMountPointGlobal();
 
 	smokeSys.update(dt);
-	if (wheelGripBudget > tiresFrictionCoeff * wheelLoad) {
+	if (isGrounded && 
+		(physx::PxAbs(slipAngle) > 0.7f || 
+		physx::PxAbs(slipRatio) > 0.9f)) {
 		smokeGen.setPosition(origin);
 		smokeGen.generate(smokeSys, 1);
 	}
@@ -67,56 +69,57 @@ void Wheel::updateSmoke(float dt)
 void Wheel::updateTireModel(float dt)
 {
 	const physx::PxVec3 origin = getMountPointGlobal();
+	const physx::PxTransform pose = vehicleBody->getGlobalPose();
 
-	// Obtenemos la velocidad del vehiculo (sist. ref. global) y la direccion en la que mira la rueda (tambien en sist. ref. global)
-	const physx::PxVec3 forwardGlobal = vehicleBody->getGlobalPose().rotate(physx::PxQuat(steer, { 0, 1, 0 }).rotate(forward)); // Cogemos la direccion en coordenadas globales de la rueda
-	const physx::PxVec3 sideGlobal = vehicleBody->getGlobalPose().rotate({ 0.f, 1.f, 0.f }).cross(forwardGlobal); // Cogemos el vector perpendicular de la direccion de la rueda, tambien en global
-	const physx::PxVec3 vel = physx::PxRigidBodyExt::getVelocityAtPos(*vehicleBody, origin); // Cogemos la velocidad actual del cuerpo en la posicion de la rueda
+	// Obtenemos las velocidades en los ejes de la rueda
+	const physx::PxVec3 wheelFwdDir = pose.rotate(physx::PxQuat(steer, { 0, 1, 0 }).rotate(forward)); // Cogemos la direccion en coordenadas globales de la rueda
+	const physx::PxVec3 wheelSideDir = pose.rotate({ 0.f, 1.f, 0.f }).cross(wheelFwdDir); // Cogemos el vector perpendicular de la direccion de la rueda, tambien en global
+	const physx::PxVec3 linearVelocityAtWheel = physx::PxRigidBodyExt::getVelocityAtPos(*vehicleBody, origin); // Cogemos la velocidad actual del cuerpo en la posicion de la rueda
+	const float fwdLinearSpeed = linearVelocityAtWheel.dot(wheelFwdDir);
+	const float sideLinearSpeed = linearVelocityAtWheel.dot(wheelSideDir);
 
-	// Calculamos la cantidad de velocidad que hay en los ejes de cada rueda
-	const float vForward = vel.dot(forwardGlobal);
-	const float vSide = vel.dot(sideGlobal);
+	// Calculamos el deslizamiento de la rueda respecto del suelo
+	const float refSpeed = physx::PxMax(PxAbs(fwdLinearSpeed), 1.f);
+	slipRatio = (wheelAngVel * wheelRadius - fwdLinearSpeed) / refSpeed;
+	slipAngle = physx::PxAtan2(sideLinearSpeed, refSpeed);
 
-	// Calculamos la resistencia al rodamiento (resistencia al movimiento de frente)
-	const float crr = rollResistanceCoeff + rollResistanceSpeedCoeff * vel.magnitude();
-	const float rollResStrength = -crr * wheelLoad * physx::PxSign(vForward);
+	const float D = tiresFrictionCoeff * wheelLoad; // Fuerza maxima que pueden producir los neumaticos
 
+	// Calculamos las fuerzas laterales del neumatico
+	const float sideStrength = -pacejka(D, 1.4, 2, -0.2, slipAngle);
 
-	// Calculamos la resistencia al derrape (resistencia al movimiento lateral)
-	float fwdClamped = physx::PxMax(physx::PxAbs(vForward), 1.f);
-	const float slipAngle = physx::PxAtan2(vSide, fwdClamped);
-	float sideStrength = -pacejka(tiresFrictionCoeff * wheelLoad, 1.9, 10, 0.97, slipAngle);
-	const float maxStop = (wheelLoad / 9.81f) * physx::PxAbs(vSide) / dt;
-	sideStrength = physx::PxClamp(sideStrength, -maxStop, maxStop);
+	// Integramos la velocidad de rotacion de la rueda, hago subpasos para evitar errores al hacer una integracion explicita
+	const float steps = 7;
+	float longitudinalStrength = 0.f;
+	float nextWheelAngVel = wheelAngVel;
+	for (int i = 0; i < steps; ++i)
+	{
+		const float stepSlipRatio = (nextWheelAngVel * wheelRadius - fwdLinearSpeed) / refSpeed;
+		const float stepForce = pacejka(D, 1.4, 2, -0.2, stepSlipRatio);
+		nextWheelAngVel += (dt / steps) * (accDriveTorque - stepForce * wheelRadius) / wheelInertia;
+		longitudinalStrength += stepForce;
+	}
+	longitudinalStrength /= steps;
 
-	float slipRatio = (wheelAngVel * wheelRadius - vForward) / fwdClamped;
-	float fwdStrength = pacejka(tiresFrictionCoeff * wheelLoad, 1.9, 10, 0.97, slipRatio);
-
-	// Integramos la velocidad angular
-	const float wRoll = vForward / wheelRadius;
-	const float wFree = wheelAngVel + accDriveTorque / wheelInertia * dt;
-	float wNew = wFree - fwdStrength * wheelRadius / wheelInertia * dt;
-	if ((wFree - wRoll) * (wNew - wRoll) < 0.f) wNew = wRoll;
-
-	fwdStrength = (accDriveTorque - wheelInertia * (wNew - wheelAngVel) / dt) / wheelRadius;
-
-	wheelAngVel = wNew;
-
-	float dAngVel = (maxBrakeTorque * brakeInput) * dt / wheelInertia;
-    wheelAngVel = PxAbs(wheelAngVel) <= dAngVel ? 0.f :wheelAngVel - PxSign(wheelAngVel) * dAngVel;
+	// Aplicamos el torque del freno a la rotacion de la rueda
+	const float brakeDeltaAngVel = (maxBrakeTorque * brakeInput) * dt / wheelInertia;
+	nextWheelAngVel = PxAbs(nextWheelAngVel) <= brakeDeltaAngVel ? 0.f : nextWheelAngVel - PxSign(nextWheelAngVel) * brakeDeltaAngVel;
 
 	// Integramos la rotacion de la rueda
+	wheelAngVel = nextWheelAngVel;
 	wheelRotation += wheelAngVel * dt;
 	wheelRotation = std::fmod(wheelRotation, physx::PxTwoPi);
 
+	// Calculamos la resistencia al rodamiento (resistencia al movimiento de frente)
+	const float crr = rollResistanceCoeff + rollResistanceSpeedCoeff * linearVelocityAtWheel.magnitude();
+	const float rollResStrength = -crr * wheelLoad * physx::PxClamp(fwdLinearSpeed, -1.f, 1.f);
+
 	// Aplicamos las fuerzas
-	physx::PxVec3 totalForce = forwardGlobal * (fwdStrength + rollResStrength) + sideGlobal * sideStrength;
-	wheelGripBudget = totalForce.magnitude();
-	if (totalForce.magnitude() > tiresFrictionCoeff * wheelLoad)
-	{
-		totalForce.normalize();
-		totalForce *= tiresFrictionCoeff * wheelLoad;
-	}
+	physx::PxVec3 totalForce = wheelFwdDir * (longitudinalStrength + rollResStrength) + wheelSideDir * sideStrength;
+	finalForceApplied = totalForce.magnitude();
+	if (finalForceApplied > tiresFrictionCoeff * wheelLoad)
+		totalForce = totalForce.getNormalized() * D;
+
 	physx::PxRigidBodyExt::addForceAtPos(*vehicleBody, totalForce, origin);
 
 	accDriveTorque = 0;
@@ -151,7 +154,8 @@ void Wheel::updateSuspension(float dt)
 	// Aplicamos una fuerza correspondiente a la compresion en el eje Y del vehiculo
 	// F = k*x + c*v
 	wheelLoad = physx::PxMax(0.f, suspStiffness * compression + suspDamping * compressionVel);
-	applyForceToCarInMountPoint({ 0.f, wheelLoad, 0.f });
+	PxVec3 globalSuspensionForce = vehicleBody->getGlobalPose().rotate({ 0.f, wheelLoad, 0.f });
+	physx::PxRigidBodyExt::addForceAtPos(*vehicleBody, globalSuspensionForce, getMountPointGlobal());
 }
 
 void Wheel::render()
@@ -180,6 +184,9 @@ void Wheel::render()
 void Wheel::drawGui()
 {
 	ImGui::PushID(this);
+
+	ImGui::Text("Slip Ratio: %2.2f, SlipAngle %2.2f", slipRatio, slipAngle);
+
 	suspensionLengthSamples.push_back(suspPrevCompression);
 	if (suspensionLengthSamples.size() > 50) suspensionLengthSamples.erase(suspensionLengthSamples.begin());
 	char overlay[32];
@@ -208,9 +215,9 @@ void Wheel::drawGui()
 	ImGui::VSliderFloat("##SuspDamping", { 25.f, 100.f }, &suspDamping, 0.0f, 10000.f, "%.2f N·s/m susp damp");
 
 	ImGui::SameLine();
-	sprintf(overlay, "%.2f/%.2f", wheelGripBudget, wheelLoad * tiresFrictionCoeff);
+	sprintf(overlay, "%.2f/%.2f", finalForceApplied, wheelLoad * tiresFrictionCoeff);
 	const float maxForce = wheelLoad * tiresFrictionCoeff;
-	ImGui::ProgressBar(maxForce > 0.f ? wheelGripBudget / maxForce : 0.f, { 150.f, 100.f }, overlay);
+	ImGui::ProgressBar(maxForce > 0.f ? finalForceApplied / maxForce : 0.f, { 150.f, 100.f }, overlay);
 	ImGui::PopID();
 }
 
@@ -236,30 +243,6 @@ void Wheel::setWheelRadius(float radius)
 physx::PxVec3 Wheel::getMountPointGlobal() const
 {
 	return vehicleBody->getGlobalPose().transform(mountPoint);
-}
-
-// Aplica una fuerza local en el cuerpo
-void Wheel::applyForceToCarInMountPoint(const physx::PxVec3& localForce)
-{
-	const physx::PxVec3 forceGlobal = vehicleBody->getGlobalPose().rotate(localForce);
-
-	physx::PxRigidBodyExt::addForceAtPos(*vehicleBody, forceGlobal, getMountPointGlobal());
-}
-
-// Consume agarre y devuelve la fuerza que puede producir realmente
-float Wheel::consumeGrip(const float& forceDesired)
-{
-	// Cuanto agarre queda del maximo
-	float gripRemaining = fmax(0.f, tiresFrictionCoeff * wheelLoad - wheelGripBudget);
-
-	// Limitamos la fuerza deseada al agarre que queda
-	const float finalForce = physx::PxClamp(forceDesired, -gripRemaining, gripRemaining);
-
-	// Acumulamos el agarre usado
-	wheelGripBudget += fabs(finalForce);
-
-	// Devolvemos la fuerza resultante
-	return finalForce;
 }
 
 float Wheel::pacejka(float D, float C, float B, float E, float x)

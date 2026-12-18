@@ -42,7 +42,7 @@ public:
         wheelDesc.tiresFrictionCoeff = 0.9f;
         wheelDesc.rollResistanceCoeff = 0.012f;
         wheelDesc.rollResistanceSpeedCoeff = 0.0003f;
-        wheelDesc.maxBrakeTorque = 2000;
+        wheelDesc.maxBrakeTorque = 1200;
         wheelDesc.meshName = "Assets/wheel-default.obj";
 
         EngineDesc engineDesc;
