@@ -83,27 +83,33 @@ void Wheel::updateTireModel(float dt)
 	slipRatio = (wheelAngVel * wheelRadius - fwdLinearSpeed) / refSpeed;
 	slipAngle = physx::PxAtan2(sideLinearSpeed, refSpeed);
 
+	// Parametros de la formula de Pacejka, pueden cambiar en funcion de alguna variable para mas realismo
 	const float D = tiresFrictionCoeff * wheelLoad; // Fuerza maxima que pueden producir los neumaticos
+	const float B = 3.f;
+	const float C = 1.4f;
+	const float E = -0.2f;
 
 	// Calculamos las fuerzas laterales del neumatico
-	const float sideStrength = -pacejka(D, 1.4, 2, -0.2, slipAngle);
+	const float sideStrength = -pacejka(D, C, B, E, slipAngle);
 
 	// Integramos la velocidad de rotacion de la rueda, hago subpasos para evitar errores al hacer una integracion explicita
-	const float steps = 10;
+	constexpr float steps = 10;
 	float longitudinalStrength = 0.f;
 	float nextWheelAngVel = wheelAngVel;
+	const float brakeStep = (maxBrakeTorque * brakeInput) * (dt/steps) / wheelInertia;
 	for (int i = 0; i < steps; ++i)
 	{
-		const float stepSlipRatio = (nextWheelAngVel * wheelRadius - fwdLinearSpeed) / refSpeed;
-		const float stepForce = pacejka(D, 1.4, 2, -0.2, stepSlipRatio);
+		float stepSlipRatio = (nextWheelAngVel * wheelRadius - fwdLinearSpeed) / refSpeed;
+		if (physx::PxAbs(stepSlipRatio) < 0.08f) stepSlipRatio = 0;
+		const float stepForce = pacejka(D, C, B, E, stepSlipRatio);
+
 		nextWheelAngVel += (dt / steps) * (accDriveTorque - stepForce * wheelRadius) / wheelInertia;
+
+		nextWheelAngVel = PxAbs(nextWheelAngVel) <= brakeStep ? 0.f : nextWheelAngVel - PxSign(nextWheelAngVel) * brakeStep;
+
 		longitudinalStrength += stepForce;
 	}
 	longitudinalStrength /= steps;
-
-	// Aplicamos el torque del freno a la rotacion de la rueda
-	const float brakeDeltaAngVel = (maxBrakeTorque * brakeInput) * dt / wheelInertia;
-	nextWheelAngVel = PxAbs(nextWheelAngVel) <= brakeDeltaAngVel ? 0.f : nextWheelAngVel - PxSign(nextWheelAngVel) * brakeDeltaAngVel;
 
 	// Integramos la rotacion de la rueda
 	wheelAngVel = nextWheelAngVel;

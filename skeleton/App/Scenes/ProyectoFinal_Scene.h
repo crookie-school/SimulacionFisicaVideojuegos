@@ -74,7 +74,7 @@ public:
         if (Input::get().isKeyDown('i')) car->setThrottlePos(1.f);
         else car->setThrottlePos(0.f);
 
-        if (Input::get().isKeyDown('k')) car->brake(0.5f);
+        if (Input::get().isKeyDown('k')) car->brake(0.7f);
 
         if (Input::get().isKeyDown('j')) car->setSteer(std::fmin(car->getSteer() + PxPi * dt, PxPi/7));
         else if (Input::get().isKeyDown('l')) car->setSteer(std::fmax(car->getSteer() - PxPi * dt, -PxPi/7));
