@@ -60,13 +60,13 @@ public:
 
         map = new Map(5.f);
 
-        cameraMan = new CameraMan(camera, 10.f);
+        cameraMan = new CameraMan(camera, 10.f, 2.f);
         camera->setEye({ 10.f, 10.f, 10.f });
+        cameraMan->setTarget(car);
     }
 
     void update(double dt) override
     {
-        cameraMan->setTarget(car->getPosition());
         cameraMan->update(dt);
 
         car->update(dt);

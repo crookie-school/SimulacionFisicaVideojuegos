@@ -89,7 +89,7 @@ void Wheel::updateTireModel(float dt)
 	const float sideStrength = -pacejka(D, 1.4, 2, -0.2, slipAngle);
 
 	// Integramos la velocidad de rotacion de la rueda, hago subpasos para evitar errores al hacer una integracion explicita
-	const float steps = 7;
+	const float steps = 10;
 	float longitudinalStrength = 0.f;
 	float nextWheelAngVel = wheelAngVel;
 	for (int i = 0; i < steps; ++i)
