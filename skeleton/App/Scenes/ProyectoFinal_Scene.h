@@ -11,6 +11,8 @@
 #include "../Map.h"
 #include "../CameraMan.h"
 
+#include "../WindTunnel.h"
+
 class ProyectoFinal_Scene :
     public Scene
 {
@@ -63,6 +65,8 @@ public:
         cameraMan = new CameraMan(camera, 10.f, 2.f);
         camera->setEye({ 10.f, 10.f, 10.f });
         cameraMan->setTarget(car);
+
+        tunnel = new WindTunnel({50.f, 5.f, 0.f}, {300.f, 0.f, 300.f});
     }
 
     void update(double dt) override
@@ -71,8 +75,10 @@ public:
 
         car->update(dt);
 
-        if (Input::get().isKeyDown('i')) car->setThrottlePos(1.f);
-        else car->setThrottlePos(0.f);
+        tunnel->update(dt);
+
+        if (Input::get().isKeyDown('i')) car->setThrottlePos(physx::PxMin(1.f, car->getThrottlePos() + (float)dt));
+        else car->setThrottlePos(physx::PxMax(0.f, car->getThrottlePos() - (float)dt*2));
 
         if (Input::get().isKeyDown('k')) car->brake(0.7f);
 
@@ -111,6 +117,7 @@ public:
         
         car->render();
         map->render();
+        tunnel->render();
     }
 
     void cleanup() override
@@ -118,6 +125,7 @@ public:
         delete car;
         delete map;
         delete cameraMan;
+        delete tunnel;
 
         Physics::get().restartScene();
     }
@@ -130,5 +138,7 @@ private:
     Map* map;
 
     CameraMan* cameraMan;
+
+    WindTunnel* tunnel;
 };
 

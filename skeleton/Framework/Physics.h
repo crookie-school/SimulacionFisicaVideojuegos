@@ -4,6 +4,8 @@
 #include <foundation/PxSimpleTypes.h>
 #include <PxPhysicsVersion.h>
 #include <iostream>
+#include <functional>
+#include <unordered_map>
 
 #include "Resources/Model.h"
 
@@ -11,9 +13,12 @@
 
 using namespace physx;
 
+using CollisionCallback = std::function<void(physx::PxActor* other, physx::PxVec3 point)>;
+
 physx::PxFilterFlags contactReportFilterShader(physx::PxFilterObjectAttributes attributes0, physx::PxFilterData filterData0,
 	physx::PxFilterObjectAttributes attributes1, physx::PxFilterData filterData1,
 	physx::PxPairFlags& pairFlags, const void* constantBlock, physx::PxU32 constantBlockSize);
+
 
 class Physics : public physx::PxSimulationEventCallback
 {
@@ -43,7 +48,7 @@ public:
 
 	bool raycast(const physx::PxVec3& origin, const physx::PxVec3& dir, float maxDistance, physx::PxRaycastBuffer& hitData);
 
-
+	void addActorCollisionListener(physx::PxActor* actor, CollisionCallback callback);
 private:
 	Physics();
 	~Physics();
@@ -69,5 +74,7 @@ private:
 	PxScene* scene = NULL;
 
 	PxCooking* cooking = NULL;
+
+	std::unordered_map<physx::PxActor*, std::list<CollisionCallback>> registeredCollisionCallbacks;
 };
 

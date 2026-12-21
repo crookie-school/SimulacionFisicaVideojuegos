@@ -15,7 +15,7 @@ physx::PxFilterFlags contactReportFilterShader(physx::PxFilterObjectAttributes a
 	// all initial and persisting reports for everything, with per-point data
 	pairFlags = physx::PxPairFlag::eSOLVE_CONTACT | physx::PxPairFlag::eDETECT_DISCRETE_CONTACT
 		| physx::PxPairFlag::eNOTIFY_TOUCH_FOUND
-		| physx::PxPairFlag::eNOTIFY_TOUCH_PERSISTS
+		//| physx::PxPairFlag::eNOTIFY_TOUCH_PERSISTS (comentado para que solo detecte colisiones entre solidos 1 vez
 		| physx::PxPairFlag::eNOTIFY_CONTACT_POINTS;
 	return physx::PxFilterFlag::eDEFAULT;
 }
@@ -66,6 +66,8 @@ Physics::Physics()
 
 Physics::~Physics()
 {
+	registeredCollisionCallbacks.clear();
+
 	// Clean scene and dispatcher first to avoid memory leaks
 	if (scene)
 	{
@@ -127,6 +129,8 @@ void Physics::stepPhysics(double dt)
 
 void Physics::restartScene()
 {
+	registeredCollisionCallbacks.clear();
+
 	if(scene) scene->release();
 	
 	PxSceneDesc sceneDesc(physics->getTolerancesScale());
@@ -136,6 +140,7 @@ void Physics::restartScene()
 	sceneDesc.cpuDispatcher = dispatcher;
 
 	sceneDesc.filterShader = contactReportFilterShader;
+	sceneDesc.simulationEventCallback = this;
 
 	scene = physics->createScene(sceneDesc);
 }
@@ -202,10 +207,34 @@ bool Physics::raycast(const physx::PxVec3& origin, const physx::PxVec3& dir, flo
 	return scene->raycast(origin, dir, maxDistance, hitData);
 }
 
+void Physics::addActorCollisionListener(physx::PxActor* actor, CollisionCallback callback)
+{
+	registeredCollisionCallbacks[actor].push_back(callback);
+}
+
 void Physics::onContact(const physx::PxContactPairHeader& pairHeader, const physx::PxContactPair* pairs, physx::PxU32 nbPairs)
 {
 	PX_UNUSED(pairs);
 	PX_UNUSED(nbPairs);
 	physx::PxActor* actor1 = pairHeader.actors[0];
 	physx::PxActor* actor2 = pairHeader.actors[1];
+
+	PxContactPairPoint contactPoint;
+	pairs->extractContacts(&contactPoint, 1);
+
+	if (registeredCollisionCallbacks.count(actor1))
+	{
+		for (CollisionCallback f : registeredCollisionCallbacks[actor1])
+		{
+			f(actor2, contactPoint.position);
+		}
+	}
+
+	if (registeredCollisionCallbacks.count(actor2))
+	{
+		for (CollisionCallback f : registeredCollisionCallbacks[actor2])
+		{
+			f(actor1, contactPoint.position);
+		}
+	}
 }

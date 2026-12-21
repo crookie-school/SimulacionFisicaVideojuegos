@@ -12,17 +12,9 @@ void CameraMan::update(float dt)
 		physx::PxVec3 carVel = target->getVelocity();
 		physx::PxVec3 carDir = target->getDirection();
 		float velInDir = carDir.dot(carVel);
-		bool isForward = velInDir >= 0;
-		float dis;
-		if(isForward)
-		{
-			dis = physx::PxClamp(velInDir / 2.f, 10.f, 15.f );
-		}
-		else
-		{
-			dis = physx::PxClamp(velInDir / 2.f, -8.f, -5.f);
-		}
-		physx::PxVec3 camOff = PxVec3{ -carDir.x, 0, -carDir.z } *dis + PxVec3(0, 5, 0);
+		float dis = physx::PxClamp(velInDir / 2.f, 10.f, 15.f );
+
+		physx::PxVec3 camOff = PxVec3{ -carDir.x, 0, -carDir.z } * dis + PxVec3(0, 5, 0);
 
 
 		physx::PxVec3 finalCamPos = target->getPosition() + camOff;

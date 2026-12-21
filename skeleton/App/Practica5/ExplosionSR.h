@@ -13,6 +13,8 @@ public:
 	
 	void applyTo(SolidoRigido* s);
 
+	void setPosition(const Vector3D& pos) { position = pos; }
+
 protected:
 	Vector3D position;
 	float explosionStr;

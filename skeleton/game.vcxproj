@@ -350,6 +350,7 @@
     <ClInclude Include="Framework\Resources\Model.h" />
     <ClInclude Include="Framework\Resources\Texture.h" />
     <ClInclude Include="App\Practica5\MuelleSR.h" />
+    <ClInclude Include="App\WindTunnel.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

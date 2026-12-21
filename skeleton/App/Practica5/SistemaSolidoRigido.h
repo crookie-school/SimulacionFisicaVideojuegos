@@ -12,7 +12,7 @@
 // del sistema y los elimina cuando mueren. Es el equivalente a vuestro ParticleSystem.
 class SistemaSolidoRigido {
 public:
-	SistemaSolidoRigido();
+	SistemaSolidoRigido(const Vector3D& generatorPos = {0.f ,20.f, 0.f}, float frecuencia = 1.f);
 	~SistemaSolidoRigido();
 
 	// Genera (si toca), aplica fuerzas y limpia los solidos muertos. Llamadlo cada frame antes de gScene->simulate().
@@ -22,11 +22,13 @@ public:
 	// Añade un solido creado fuera del sistema (p.ej. con una tecla) para que el sistema lo gestione:
 	// lo registra con la gravedad y/o el viento SOLO si estan activos para el sistema (por defecto,
 	// ninguno lo esta: un solido nuevo usa la gravedad automatica de PhysX hasta que activeis la manual).
-	void agregar(SolidoRigido* solido);
+	SolidoRigido* agregar(SolidoRigido* solido);
+	SolidoRigido* agregar(physx::PxRigidActor * actor);
 
 	void activarGeneracion(bool activa);
 	void setDensidad(float densidad);
 	inline float getDensidad() const { return _densidad; }
+	Vector3D getPosition() const { return _origen; }
 
 	// La gravedad se trata como cualquier otro generador de fuerza: activarla aqui solo la registra
 	// para los solidos nuevos que se añadan al sistema; sois vosotros quienes debeis aseguraros de no
@@ -35,7 +37,7 @@ public:
 	void activarGravedad(bool activa);
 	void activarViento(bool activa, Vector3D vel = Vector3D(20.0f, 0.0f, 0.0f));
 	void activarTornado(bool activa);
-	void activarExplosion(bool activa);
+	void activarExplosion(bool activa, Vector3D pos = { 0, 0, 0 });
 
 	inline const std::vector<SolidoRigido*>& getSolidos() const { return _solidos; }
 
@@ -43,6 +45,9 @@ public:
 	static SolidoRigido* crearCajaDinamica(PxTransform pose, Vector3D mitades, float densidad, PxVec4 color, float vidaMax = -1.0f);
 	static SolidoRigido* crearCajaEstatica(PxTransform pose, Vector3D mitades, PxVec4 color);
 	static SolidoRigido* crearCajaDinamicaInerciaManual(PxTransform pose, Vector3D mitades, float masa, Vector3D inercia, PxVec4 color, float vidaMax = -1.0f);
+
+	std::vector<SolidoRigido*>::iterator begin() { return _solidos.begin(); }
+	std::vector<SolidoRigido*>::iterator end() { return _solidos.end(); }
 
 protected:
 	// Genera un nuevo solido en una posicion con dispersion uniforme y con una velocidad que sigue una

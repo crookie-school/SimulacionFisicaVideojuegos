@@ -57,7 +57,7 @@ public:
 		{
 			static bool activo = false;
 			activo = !activo;
-			_sistema->activarExplosion(activo);
+			_sistema->activarExplosion(activo, {0, 0, 0});
 		}
 
 		if (Input::get().wasKeyJustPressed('x'))

@@ -9,7 +9,18 @@ Car::Car(const physx::PxVec3& spawnPosition, const std::string& meshPath, const 
     brW(carBody, wheelsDesc),
     blW(carBody, wheelsDesc),
     carFrontArea(carDesc.carSize.x* carDesc.carSize.y),
-    carMeshName(meshPath)
+    carMeshName(meshPath),
+    sparkGen(0, ParticleGenerationConfig{
+            1.f, 0.f,
+            {0, 0, 0}, {0.5, 0.5, 0.5},
+            GeneratorShape::Sphere, GeneratorVelType::Radial,
+            {0, 0, 0}, {0, 0, 0}, 5, 1,
+            1.f, 0.5f,
+            0.4f, 0.f,
+            {1.f, 1.f, 0.f, 1.f}, {0.1f, 0.1f, 0.1f, 0.f},
+            0.02f, 0.005f
+        }),
+    sparkGravity({0.f, -9.8f, 0.f})
 {
     // Montamos las ruedas en el sitio (En este caso el coche sobrescribe la montura que traen y usa la de una para montar todas de forma simetrica
     frW.setMountPoint({ -wheelsDesc.mountPoint.x, wheelsDesc.mountPoint.y, wheelsDesc.mountPoint.z }); 
@@ -29,6 +40,12 @@ Car::Car(const physx::PxVec3& spawnPosition, const std::string& meshPath, const 
     cube->release();
 
     physx::PxRigidBodyExt::setMassAndUpdateInertia(*carBody, carDesc.mass);
+
+    Physics::get().addActorCollisionListener(carBody, [this](physx::PxActor* other, physx::PxVec3 point)
+        {
+            sparkGen.setPosition(point);
+            sparkGen.generate(sparkSys, 20);
+        });
 }
 
 void Car::update(float dt)
@@ -46,6 +63,11 @@ void Car::update(float dt)
     flW.update(dt);
     brW.update(dt);
     blW.update(dt);
+
+    for (Particle* p : sparkSys)
+        sparkGravity.updateForce(p, dt);
+
+    sparkSys.update(dt);
 }
 
 void Car::render()
@@ -57,6 +79,9 @@ void Car::render()
     blW.render();
     
     Renderer::get().renderMeshModel(ModelLibrary::get().getModel(carMeshName), "body", carBody->getGlobalPose() * physx::PxTransform(0, -0.7f, 0), { 1.f, 1.f, 1.f }, { color.x, color.y, color.z, 1.f});
+
+    for (Particle* p : sparkSys)
+        p->render();
 }
 
 void Car::drawGui()

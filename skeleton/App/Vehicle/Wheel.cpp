@@ -182,8 +182,9 @@ void Wheel::render()
 	// Renderizamos
 	Renderer::get().renderMesh(wheelMesh, wheelGlobPos, scale);
 	// Tambien pintamos las particulas
-	for (auto it = smokeSys.begin(); it != smokeSys.end(); ++it) {
-		(*it)->render();
+	for (Particle* p : smokeSys)
+	{
+		p->render();
 	}
 }
 

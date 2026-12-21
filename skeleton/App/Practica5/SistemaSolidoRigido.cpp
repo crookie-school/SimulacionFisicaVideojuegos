@@ -1,10 +1,10 @@
 #include "SistemaSolidoRigido.h"
 #include "../../Framework/Physics.h"
 
-SistemaSolidoRigido::SistemaSolidoRigido() : _u(-1.0f, 1.0f)
+SistemaSolidoRigido::SistemaSolidoRigido(const Vector3D& generatorPos, float frecuencia) : _u(-1.0f, 1.0f)
 {
 	_generando = false;
-	_frecuencia = 1.0f;
+	_frecuencia = frecuencia;
 	_tiempoDesdeUltimo = 0.0f;
 	_densidad = 1.0f;
 
@@ -13,7 +13,7 @@ SistemaSolidoRigido::SistemaSolidoRigido() : _u(-1.0f, 1.0f)
 	_torbellinoActivo = false;
 	_explosionActivo = false;
 
-	_origen = Vector3D(0.0f, 20.0f, 0.0f);
+	_origen = generatorPos;
 	_velocidadMedia = Vector3D(0.0f, 0.0f, 0.0f);
 }
 
@@ -53,13 +53,20 @@ void SistemaSolidoRigido::render()
 		if(solido) solido->render();
 }
 
-void SistemaSolidoRigido::agregar(SolidoRigido* solido)
+SolidoRigido* SistemaSolidoRigido::agregar(SolidoRigido* solido)
 {
 	_solidos.push_back(solido);
 	if (_gravedadActiva) _registro.addRegistry(&_gravedad, solido);
 	if (_vientoActivo) _registro.addRegistry(&_viento, solido);
 	if (_torbellinoActivo) _registro.addRegistry(&_torbellino, solido);
 	if (_explosionActivo) _registro.addRegistry(&_explosion, solido);
+
+	return solido;
+}
+
+SolidoRigido* SistemaSolidoRigido::agregar(physx::PxRigidActor* actor)
+{
+	return agregar(new SolidoRigido(actor, { 1.f, 1.f, 1.f, 1.f }));
 }
 
 void SistemaSolidoRigido::activarGeneracion(bool activa)
@@ -88,9 +95,10 @@ void SistemaSolidoRigido::activarTornado(bool activa)
 	_torbellinoActivo = activa;
 }
 
-void SistemaSolidoRigido::activarExplosion(bool activa)
+void SistemaSolidoRigido::activarExplosion(bool activa, Vector3D pos)
 {
 	_explosionActivo = activa;
+	_explosion.setPosition(pos);
 }
 
 void SistemaSolidoRigido::generadorSR()
@@ -117,7 +125,6 @@ SolidoRigido* SistemaSolidoRigido::crearCajaDinamica(PxTransform pose, Vector3D 
 	PxShape* forma = Physics::get().createShape(PxBoxGeometry(mitades), nullptr);
 	actor->attachShape(*forma);
 	PxRigidBodyExt::updateMassAndInertia(*actor, densidad);
-	actor->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, true); // Si queremos usar la nuestra desactivar
 
 	// Generamos un renderizado visual del SR dentro de nuestro espacio de renderizado.
 	return new SolidoRigido(actor, color, "caja", vidaMax);
@@ -141,7 +148,6 @@ SolidoRigido* SistemaSolidoRigido::crearCajaDinamicaInerciaManual(PxTransform po
 	actor->attachShape(*forma);
 	actor->setMass(masa);
 	actor->setMassSpaceInertiaTensor(inercia);
-	actor->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, true);
 
 	return new SolidoRigido(actor, color, "caja_inercia", vidaMax);
 }

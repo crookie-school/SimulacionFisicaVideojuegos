@@ -90,6 +90,7 @@
     <ClInclude Include="App\Practica5\ExplosionSR.h" />
     <ClInclude Include="App\ForceGenerator.h" />
     <ClInclude Include="App\CameraMan.h" />
+    <ClInclude Include="App\WindTunnel.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Render">

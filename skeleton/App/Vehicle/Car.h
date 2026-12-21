@@ -6,6 +6,7 @@
 #include "../../Framework/Render/Renderer.h"
 #include "../../ImGui/imgui.h"
 #include <vector>
+#include "../ForceGenerator.h"
 
 /*
     Descritor del coche:
@@ -30,16 +31,21 @@ public:
     void drawGui();
 
     void changeGear(int gear) { engine.changeGear(gear); }
+
     void setSteer(float rad) { frW.setSteer(rad); flW.setSteer(rad); }
     float getSteer() const { return frW.getSteer(); }
+
     void setThrottlePos(float amount) { engine.setThrottlePosition(amount); }
+    float getThrottlePos() const { return engine.getThrottlePosition(); }
+
     void brake(float amount) { frW.applyBrake(amount); flW.applyBrake(amount); brW.applyBrake(amount); blW.applyBrake(amount); }
-    physx::PxVec3 getPosition() { return carBody->getGlobalPose().p; }
-    physx::PxVec3 getDirection() { return carBody->getGlobalPose().rotate(physx::PxVec3(0, 0, 1)); }
-    physx::PxVec3 getVelocity() { return carBody->getLinearVelocity(); }
     void pullHandbrake(float amount) { blW.applyBrake(amount); brW.applyBrake(amount); }
 
     void setSize(const physx::PxVec3& size);
+    physx::PxVec3 getPosition() { return carBody->getGlobalPose().p; }
+    physx::PxVec3 getDirection() { return carBody->getGlobalPose().rotate(physx::PxVec3(0, 0, 1)); }
+    physx::PxVec3 getVelocity() { return carBody->getLinearVelocity(); }
+    physx::PxRigidDynamic* getBody() { return carBody; }
 
 private:
     std::string carMeshName; // Nombre del mesh a renderizar
@@ -51,5 +57,10 @@ private:
     bool drawBodyCollider = true;
     physx::PxVec3 color = { 1.f, 1.f, 1.f};
     physx::PxVec3 scale;
+
+    // Particulas
+    ParticleSystem sparkSys; // Sistema de particulas de chispas del coche
+    ParticleGenerator sparkGen; // Generador de chispas
+    GravityForceGenerator sparkGravity;
 };
 
