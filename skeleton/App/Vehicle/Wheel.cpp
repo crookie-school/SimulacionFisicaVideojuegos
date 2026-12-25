@@ -204,14 +204,19 @@ void Wheel::drawGui()
 
 	ImGui::Text("Slip Ratio: %2.2f, SlipAngle %2.2f", slipRatio, slipAngle);
 
-	suspensionLengthSamples.push_back(suspPrevCompression);
-	if (suspensionLengthSamples.size() > 50) suspensionLengthSamples.erase(suspensionLengthSamples.begin());
-	char overlay[32];
-	sprintf(overlay, "compression %f", suspPrevCompression);
-	ImGui::PlotLines("##CompressionPlot", 
-		suspensionLengthSamples.data(), 
-		suspensionLengthSamples.size(), 
-		0, overlay, -0.5f, 0.5f, {100.f, 100.f});
+	ImGui::PlotLines("##Pacejka",
+		[](void* data, int i) -> float
+		{
+			Wheel* w = static_cast<Wheel*>(data);
+			const float x = -1.0f + 2.f * i / 99.f; // de -1.5 a 1.5
+			return w->pacejka(w->tiresFrictionCoeff * w->wheelLoad, 1.4f, 3.f, -0.2f, x);
+		},
+		this,               // llega a la lambda como data
+		100,                // numero de puntos
+		0,                  // offset
+		"Pacejka",
+		-8000.f, 8000.f,    // escala vertical (N)
+		{ 100.f, 100.f });
 
 	ImGui::SameLine();
 	if (ImGui::VSliderFloat("##Radius", { 25.f, 100.f}, &wheelRadius, 0.01f, 2.f, "%.2f m"))
@@ -232,6 +237,7 @@ void Wheel::drawGui()
 	ImGui::VSliderFloat("##SuspDamping", { 25.f, 100.f }, &suspDamping, 0.0f, 10000.f, "%.2f N·s/m susp damp");
 
 	ImGui::SameLine();
+	char overlay[64];
 	sprintf(overlay, "%.2f/%.2f", finalForceApplied, wheelLoad * tiresFrictionCoeff);
 	const float maxForce = wheelLoad * tiresFrictionCoeff;
 	ImGui::ProgressBar(maxForce > 0.f ? finalForceApplied / maxForce : 0.f, { 150.f, 100.f }, overlay);

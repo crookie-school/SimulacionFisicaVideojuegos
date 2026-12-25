@@ -14,6 +14,8 @@ int main(int, const char*const*)
 {
 	ApplicationDesc appDesc;
 	appDesc.fixedTimestep = 1.f / 60.f;
+	appDesc.windowDesc.height = 1000;
+	appDesc.windowDesc.width = 1500;
 
 	SIMApp app(appDesc);
 

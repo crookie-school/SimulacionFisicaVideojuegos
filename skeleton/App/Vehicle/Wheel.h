@@ -107,8 +107,8 @@ private:
 	float slipRatio = 0.f;
 	float slipAngle = 0.f;
 
-	// Gui
-	std::vector<float> suspensionLengthSamples; // Historial de longitudes de la suspension (Para dibujar la grafica en la UI)
+	
+
 
 	// Render
 	std::string tireMeshName; // Nombre del modelo de la rueda

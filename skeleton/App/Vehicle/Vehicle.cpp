@@ -1,5 +1,6 @@
 #include "Vehicle.h"
 #include "../../Framework/Resources/ModelLibrary.h"
+#include <string.h>
 
 Vehicle::Vehicle(const physx::PxVec3& spawnPosition, const VehicleDesc& vehicleDesc) :
     body(Physics::get().createDynamicRigidbody(physx::PxTransform(spawnPosition))),
@@ -100,40 +101,44 @@ void Vehicle::drawGui()
         physx::PxRigidBodyExt::setMassAndUpdateInertia(*body, mass);
     }
 
-    //float throttle = engine.getThrottlePosition();
-    //if (ImGui::VSliderFloat("##throttle", { 80, 150 }, &throttle, 0, 1, "%.2f\nThrottle"))
-    //    engine.setThrottlePosition(throttle);
-    //ImGui::SameLine();
+    ImGui::Begin("##hud", nullptr, ImGuiWindowFlags_NoBackground);
 
-    //static float brakes;
-    //if (ImGui::VSliderFloat("##brake", { 80, 150 }, &brakes, 0, 1, "%.2f\nBrake"))
-    //{
-    //    for (Wheel* w : brakeWheels) w->applyBrake(brakes);
-    //}
-    //ImGui::SameLine();
+    ImGui::BeginGroup();
+    char str[64];
+    snprintf(str, 64, "RPM: %5.d",  (int)engine.getRPM());
+    ImGui::ProgressBar(engine.getRPM() / engine.getMaxRPM(), {500, 50}, str);
 
-    //int gear = engine.getCurrentGear();
-    //if (ImGui::VSliderInt("##gears", { 80, 150 }, &gear, 0, engine.getAmountGears()-1, "%d\nGear"))
-    //    engine.changeGear(gear);
+    float speed = getVelocity().magnitude() * 3.6f;
+    snprintf(str, 64, "Speed: %4.3fkm/h", speed);
+    ImGui::ProgressBar(speed / 300.f, { 500, 50 }, str);
+    ImGui::EndGroup();
+    ImGui::SameLine(0.f, 50.f);
+    ImGui::BeginGroup();
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImGui::PushFont(NULL, style.FontSizeBase * 5);
+    ImGui::Text("%d", engine.getCurrentGear());
+    ImGui::PopFont();
+    ImGui::EndGroup();
+    ImGui::SameLine(0.f, 50.f);
+    float gas = engine.getThrottlePosition();
+    ImGui::VSliderFloat("Gas", {50.f, 100.f}, &gas, 0, 1);
+    engine.setThrottlePosition(gas);
 
-    //float steering = steerWheels[0]->getSteer();
-    //if (ImGui::SliderFloat("Steering", &steering, -physx::PxPi / 4, physx::PxPi / 4))
-    //{
-    //    for (Wheel* w : steerWheels) w->setSteer(steering);
-    //}
+    ImGui::SameLine();
+    static float brakes = 0.f;
+    ImGui::VSliderFloat("Brake", { 50.f, 100.f }, &brakes, 0, 1);
+    if(brakes != 0) brake(brakes);
+
+    ImGui::End();
         
     ImGui::Begin("Car info");
     float linVel = body->getLinearVelocity().magnitude() * 3.6f;
-    float angVel = body->getAngularVelocity().magnitude();
     static std::vector<float> linVelocitySamples;
-    static std::vector<float> angVelocitySamples;
     static double refresh_time = 0.0;
     while (refresh_time < ImGui::GetTime()) // Create data at fixed 60 Hz rate for the demo
     {
         linVelocitySamples.push_back(linVel);
         if (linVelocitySamples.size() > 50) linVelocitySamples.erase(linVelocitySamples.begin());
-        angVelocitySamples.push_back(angVel);
-        if (angVelocitySamples.size() > 50) angVelocitySamples.erase(angVelocitySamples.begin());
         refresh_time += 0.5f;
     }
 
@@ -143,13 +148,6 @@ void Vehicle::drawGui()
         linVelocitySamples.data(),
         linVelocitySamples.size(),
         0, overlay, 0.f, 200.f, { 500.f, 100.f });
-
-    sprintf(overlay, "angular velocity %f (rad/s)", angVel);
-    ImGui::PlotLines("##1",
-        angVelocitySamples.data(),
-        angVelocitySamples.size(),
-        0, overlay, 0.f, 50.f, { 500.f, 100.f });
-
 
     ImGui::SeparatorText("Wheel data");
     for (Wheel& w : wheels) w.drawGui();

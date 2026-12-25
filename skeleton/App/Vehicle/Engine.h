@@ -39,11 +39,12 @@ public:
 
 	int getCurrentGear() const { return currentGear; }
 	int getAmountGears() const { return gears.size(); }
-	void changeGear(int gear)
-	{
+	void changeGear(int gear){
 		assert(gear >= 0 && gear < gears.size());
 		currentGear = gear;
 	}
+	float getRPM() const { return std::max(std::abs(currRPM), idleRPM); }
+	float getMaxRPM() const { return RPMtoTorqueCurve.back().first; }
 
 	void update(float dt);
 
