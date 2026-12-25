@@ -7,7 +7,7 @@
 #include <vector>
 #include <iostream>
 
-#include "../Vehicle/Car.h"
+#include "../Vehicle/Vehicle.h"
 #include "../Map.h"
 #include "../CameraMan.h"
 
@@ -19,70 +19,300 @@ class ProyectoFinal_Scene :
 public:
     using Scene::Scene;
 
-    void init() override
+    Vehicle* createSedan(const physx::PxVec3& pos)
     {
-        // suelo
-        floorMat = Physics::get().createMaterial(0.2, 0.2, 0.2);
-        floor = Physics::get().createStaticRigidbody(physx::PxTransform(physx::PxVec3(0.f, -0.501f, 0.f)));
-        physx::PxShape* plane = Physics::get().createShape(physx::PxBoxGeometry(500.f, 0.5f, 500.f), floorMat);
-        plane->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, true);
-        floor->attachShape(*plane);
-        plane->release();
-
         Model& carModel = ModelLibrary::get().addModel("Assets/sedan-sports.obj");
         ModelLibrary::get().addModel("Assets/wheel-default.obj");
 
         // Vehiculo
-        WheelDesc wheelDesc;
-        wheelDesc.mountPoint = { 0.5f, -0.3f, 0.7f };
-        wheelDesc.forward = { 0.f, 0.f, 1.f };
-        wheelDesc.wheelRadius = 0.3f;
-        wheelDesc.wheelMass = 15.f;
-        wheelDesc.suspRestLength = 0.3f;
-        wheelDesc.suspStiffness = 35000;
-        wheelDesc.suspDamping = 3000;
-        wheelDesc.tiresFrictionCoeff = 0.9f;
-        wheelDesc.rollResistanceCoeff = 0.012f;
-        wheelDesc.rollResistanceSpeedCoeff = 0.0003f;
-        wheelDesc.maxBrakeTorque = 1200;
-        wheelDesc.meshName = "Assets/wheel-default.obj";
+        WheelDesc wheelDescFL;
+        wheelDescFL.mountPoint = { 0.5f, -0.3f, 0.65f };
+        wheelDescFL.forward = { 0.f, 0.f, 1.f };
+        wheelDescFL.wheelRadius = 0.32f;
+        wheelDescFL.wheelMass = 20.f;
+        wheelDescFL.suspRestLength = 0.3f;
+        wheelDescFL.suspStiffness = 35000;
+        wheelDescFL.suspDamping = 3000;
+        wheelDescFL.tiresFrictionCoeff = 0.9f;
+        wheelDescFL.rollResistanceCoeff = 0.012f;
+        wheelDescFL.rollResistanceSpeedCoeff = 0.0003f;
+        wheelDescFL.maxBrakeTorque = 2000;
+        wheelDescFL.meshName = "Assets/wheel-default.obj";
+        WheelDesc wheelDescFR = wheelDescFL;
+        wheelDescFR.mountPoint.x *= -1;
+        wheelDescFR.flipMesh = true;
+        WheelDesc wheelDescBL = wheelDescFL;
+        wheelDescBL.mountPoint.z = -0.65;
+        wheelDescBL.maxBrakeTorque = 1100;
+        WheelDesc wheelDescBR = wheelDescBL;
+        wheelDescBR.mountPoint.x *= -1;
+        wheelDescBR.flipMesh = true;
 
         EngineDesc engineDesc;
-        engineDesc.differentialRatio = 3.42f;
-        engineDesc.transmissionEfficieny = 0.7f;
-        engineDesc.gears = { -2.9, 2.66, 1.78, 1.3, 1.0, 0.74, 0.5 };
-        engineDesc.RPMtoTorqueCurve = { {1000, 310}, {1500, 350}, { 2000, 380 }, {3000, 400}, {4500, 400}, {6000, 370} };
+        engineDesc.differentialRatio = 3.7f;
+        engineDesc.transmissionEfficieny = 0.9f;
+        engineDesc.gears = { -3.4, 3.6, 2.1, 1.45, 1.1, 0.9, 0.75 };
+        engineDesc.RPMtoTorqueCurve = { { 1000,180 }, { 2000,230 }, { 3000,240 }, { 4000,250 }, { 5000,235 }, { 6000,215 } };
         engineDesc.idleRPM = 1000.f;
-        
-        CarDesc carDesc;
-        carDesc.carSize = { 1.5f, 0.8f, 2.2f };
-        carDesc.mass = 1500.f;
-        car = new Car({ 0.f, 5.f, 0.f }, "Assets/sedan-sports.obj", carDesc, engineDesc, wheelDesc);
-        car->changeGear(1);
 
-        map = new Map(5.f);
+        VehicleDesc vehicleDesc;
+        vehicleDesc.bodySize = { 1.5f, 0.8f, 2.2f };
+        vehicleDesc.mass = 1500.f;
+        vehicleDesc.inertiaTensor = SolidoRigido::calcularInerciaCaja(vehicleDesc.mass, vehicleDesc.bodySize / 2);
+        vehicleDesc.wheels = {
+            wheelDescFL,
+            wheelDescFR,
+            wheelDescBL,
+            wheelDescBR
+        };
+        vehicleDesc.wheelFlags = {
+            STEER_WHEEL | BRAKE_WHEEL,
+            STEER_WHEEL | BRAKE_WHEEL,
+            DRIVE_WHEEL | BRAKE_WHEEL,
+            DRIVE_WHEEL | BRAKE_WHEEL
+        };
+        vehicleDesc.mesh = "Assets/sedan-sports.obj";
+        vehicleDesc.meshOffset = { 0, -0.7, 0 };
+        vehicleDesc.engine = engineDesc;
+        Vehicle* sedan = new Vehicle(pos, vehicleDesc);
+        sedan->changeGear(1);
+
+        return sedan;
+    }
+    Vehicle* createRaceCar(const physx::PxVec3& pos)
+    {
+        Model& carModel = ModelLibrary::get().addModel("Assets/race.obj");
+        ModelLibrary::get().addModel("Assets/wheel-default.obj");
+
+        // Vehiculo
+        WheelDesc wheelDescFL;
+        wheelDescFL.mountPoint = { 0.5f, -0.1f, 0.65f };
+        wheelDescFL.forward = { 0.f, 0.f, 1.f };
+        wheelDescFL.wheelRadius = 0.25f;
+        wheelDescFL.wheelMass = 16.f;
+        wheelDescFL.suspRestLength = 0.1f;
+        wheelDescFL.suspStiffness = 35000;
+        wheelDescFL.suspDamping = 3000;
+        wheelDescFL.tiresFrictionCoeff = 1.6f;
+        wheelDescFL.rollResistanceCoeff = 0.015f;
+        wheelDescFL.rollResistanceSpeedCoeff = 0.0003f;
+        wheelDescFL.maxBrakeTorque = 2000;
+        wheelDescFL.meshName = "Assets/wheel-default.obj";
+        WheelDesc wheelDescFR = wheelDescFL;
+        wheelDescFR.mountPoint.x *= -1;
+        wheelDescFR.flipMesh = true;
+        WheelDesc wheelDescBL = wheelDescFL;
+        wheelDescBL.mountPoint.z = -0.7;
+        wheelDescBL.wheelMass = 20.f;
+        wheelDescBL.suspStiffness = 35000;
+        wheelDescBL.suspDamping = 3000;
+        wheelDescBL.tiresFrictionCoeff = 1.7f;
+        wheelDescBL.maxBrakeTorque = 1700;
+        WheelDesc wheelDescBR = wheelDescBL;
+        wheelDescBR.mountPoint.x *= -1;
+        wheelDescBR.flipMesh = true;
+
+        EngineDesc engineDesc;
+        engineDesc.differentialRatio = 3.f;
+        engineDesc.transmissionEfficieny = 0.92f;
+        engineDesc.gears = { -2.9, 2.9, 2.2, 1.75, 1.45, 1.22, 1.05 };
+        engineDesc.RPMtoTorqueCurve = { {2000,250}, {3500,320}, {5000,380}, {6500,400}, {7500,380}, {8000,350} };
+        engineDesc.idleRPM = 1500.f;
+
+        VehicleDesc vehicleDesc;
+        vehicleDesc.bodySize = { 0.7f, 0.4f, 2.2f };
+        vehicleDesc.mass = 700.f;
+        vehicleDesc.inertiaTensor = SolidoRigido::calcularInerciaCaja(vehicleDesc.mass, vehicleDesc.bodySize / 2);
+        vehicleDesc.wheels = {
+            wheelDescFL,
+            wheelDescFR,
+            wheelDescBL,
+            wheelDescBR
+        };
+        vehicleDesc.wheelFlags = {
+            STEER_WHEEL | BRAKE_WHEEL,
+            STEER_WHEEL | BRAKE_WHEEL,
+            DRIVE_WHEEL | BRAKE_WHEEL,
+            DRIVE_WHEEL | BRAKE_WHEEL
+        };
+        vehicleDesc.mesh = "Assets/race.obj";
+        vehicleDesc.meshOffset = { 0, -0.4, 0 };
+        vehicleDesc.engine = engineDesc;
+        Vehicle* raceCar = new Vehicle(pos, vehicleDesc);
+        raceCar->changeGear(1);
+
+        return raceCar;
+    }
+    Vehicle* createThreeWheeler(const physx::PxVec3& pos)
+    {
+        Model& carModel = ModelLibrary::get().addModel("Assets/Tuktuk.obj");
+        ModelLibrary::get().addModel("Assets/wheel-default.obj");
+
+        // Vehiculo
+        WheelDesc wheelDescF;
+        wheelDescF.mountPoint = { 0, -0.3f, 0.65f };
+        wheelDescF.forward = { 0.f, 0.f, 1.3f };
+        wheelDescF.wheelRadius = 0.3f;
+        wheelDescF.wheelMass = 10.f;
+        wheelDescF.suspRestLength = 0.25f;
+        wheelDescF.suspStiffness = 20000;
+        wheelDescF.suspDamping = 1500;
+        wheelDescF.tiresFrictionCoeff = 0.8f;
+        wheelDescF.rollResistanceCoeff = 0.015f;
+        wheelDescF.rollResistanceSpeedCoeff = 0.0004f;
+        wheelDescF.maxBrakeTorque = 200;
+        wheelDescF.meshName = "Assets/wheel-default.obj";
+        WheelDesc wheelDescBL = wheelDescF;
+        wheelDescBL.mountPoint.z = -0.65f;
+        wheelDescBL.mountPoint.x = 0.5;
+        wheelDescBL.maxBrakeTorque = 250;
+        wheelDescBL.suspStiffness = 10000;
+        WheelDesc wheelDescBR = wheelDescBL;
+        wheelDescBR.mountPoint.x *= -1;
+        wheelDescBR.flipMesh = true;
+
+        EngineDesc engineDesc;
+        engineDesc.differentialRatio = 5.f;
+        engineDesc.transmissionEfficieny = 0.85f;
+        engineDesc.gears = { -4.5, 4.5, 2.7, 1.7, 1.15 };
+        engineDesc.RPMtoTorqueCurve = { {1500,52}, {2000,55}, {3000,58}, {4000,59}, {5000,57}, {5500,55} };
+        engineDesc.idleRPM = 1300.f;
+
+        VehicleDesc vehicleDesc;
+        vehicleDesc.bodySize = { 1.5f, 1.f, 2.2f };
+        vehicleDesc.mass = 550.f;
+        vehicleDesc.inertiaTensor = SolidoRigido::calcularInerciaCaja(vehicleDesc.mass, vehicleDesc.bodySize / 2);
+        vehicleDesc.wheels = {
+            wheelDescF,
+            wheelDescBL,
+            wheelDescBR
+        };
+        vehicleDesc.wheelFlags = {
+            STEER_WHEEL | BRAKE_WHEEL,
+            DRIVE_WHEEL | BRAKE_WHEEL,
+            DRIVE_WHEEL | BRAKE_WHEEL
+        };
+        vehicleDesc.mesh = "Assets/Tuktuk.obj";
+        vehicleDesc.meshOffset = { 0, -0.7, 0 };
+        vehicleDesc.engine = engineDesc;
+        Vehicle* threeWheeler = new Vehicle(pos, vehicleDesc);
+        threeWheeler->changeGear(1);
+
+        return threeWheeler;
+    }
+    Vehicle* createTractor(const physx::PxVec3& pos)
+    {
+        Model& carModel = ModelLibrary::get().addModel("Assets/tractor.obj");
+        ModelLibrary::get().addModel("Assets/wheel-tractor-front.obj");
+        ModelLibrary::get().addModel("Assets/wheel-tractor-back.obj");
+
+        // Vehiculo
+        WheelDesc wheelDescFL;
+        wheelDescFL.mountPoint = { 0.5f, -0.3f, 0.8f };
+        wheelDescFL.forward = { 0.f, 0.f, 1.f };
+        wheelDescFL.wheelRadius = 0.4f;
+        wheelDescFL.wheelMass = 100.f;
+        wheelDescFL.suspRestLength = 0.35f;
+        wheelDescFL.suspStiffness = 120000;
+        wheelDescFL.suspDamping = 12000;
+        wheelDescFL.tiresFrictionCoeff = 0.8f;
+        wheelDescFL.rollResistanceCoeff = 0.012f;
+        wheelDescFL.rollResistanceSpeedCoeff = 0.0003f;
+        wheelDescFL.maxBrakeTorque = 2000;
+        wheelDescFL.meshName = "Assets/wheel-tractor-front.obj";
+        WheelDesc wheelDescFR = wheelDescFL;
+        wheelDescFR.mountPoint.x *= -1;
+        wheelDescFR.flipMesh = true;
+        WheelDesc wheelDescBL = wheelDescFL;
+        wheelDescBL.meshName = "Assets/wheel-tractor-back.obj";
+        wheelDescBL.wheelRadius = 0.6f;
+        wheelDescBL.wheelMass = 250.f;
+        wheelDescBL.suspStiffness = 300000;
+        wheelDescBL.suspDamping = 20000;
+        wheelDescBL.suspRestLength = 0.1f;
+        wheelDescBL.mountPoint.z = -0.65;
+        wheelDescBL.maxBrakeTorque = 6000;
+        WheelDesc wheelDescBR = wheelDescBL;
+        wheelDescBR.mountPoint.x *= -1;
+        wheelDescBR.flipMesh = true;
+
+        EngineDesc engineDesc;
+        engineDesc.differentialRatio = 22.f;
+        engineDesc.transmissionEfficieny = 0.85f;
+        engineDesc.gears = {-7.0, 8.0, 5.0, 3.2, 2.0, 1.3, 0.8};
+        engineDesc.RPMtoTorqueCurve = { {1000,420}, {1200,480}, {1400,500}, {1600,490}, {1800,460}, {2200,380} };
+        engineDesc.idleRPM = 850.f;
+
+        VehicleDesc vehicleDesc;
+        vehicleDesc.bodySize = { 1.5f, 1.2f, 2.2f };
+        vehicleDesc.mass = 5000.f;
+        vehicleDesc.inertiaTensor = SolidoRigido::calcularInerciaCaja(vehicleDesc.mass, vehicleDesc.bodySize / 2);
+        vehicleDesc.wheels = {
+            wheelDescFL,
+            wheelDescFR,
+            wheelDescBL,
+            wheelDescBR
+        };
+        vehicleDesc.wheelFlags = {
+            STEER_WHEEL | BRAKE_WHEEL,
+            STEER_WHEEL | BRAKE_WHEEL,
+            DRIVE_WHEEL | BRAKE_WHEEL,
+            DRIVE_WHEEL | BRAKE_WHEEL
+        };
+        vehicleDesc.mesh = "Assets/tractor.obj";
+        vehicleDesc.meshOffset = { 0, -0.7, 0 };
+        vehicleDesc.engine = engineDesc;
+        Vehicle* tractor = new Vehicle(pos, vehicleDesc);
+        tractor->changeGear(1);
+
+        return tractor;
+    }
+
+    void init() override
+    {
+        vehicles.push_back(createTractor({0, 3, -10}));
+        vehicles.push_back(createSedan({0, 3, 0}));
+        vehicles.push_back(createThreeWheeler({ 0, 3, 10 }));
+        vehicles.push_back(createRaceCar({ 0, 3, 20 }));
+
+        //map = new Map(5.f);
+        Model& mapModel = ModelLibrary::get().addModel("Assets/Mapa.obj");
+        physx::PxRigidStatic* body = Physics::get().createStaticRigidbody(physx::PxTransform({0, 0, 0}));
+        physx::PxShape* collisionShape;
+        physx::PxTriangleMeshGeometry triGeom;
+        triGeom.triangleMesh = Physics::get().cookMesh(mapModel, "Plane");
+        triGeom.scale = physx::PxMeshScale({ 7.f, 7.f, 7.f });
+        floorMat = Physics::get().createMaterial(0.2, 0.2, 0.2);
+        collisionShape = Physics::get().createShape(triGeom, floorMat);
+        collisionShape->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, true);
+        body->attachShape(*collisionShape);
+        collisionShape->release();
 
         cameraMan = new CameraMan(camera, 10.f, 2.f);
         camera->setEye({ 10.f, 10.f, 10.f });
-        cameraMan->setTarget(car);
+        cameraMan->setTarget(vehicles[selectedVehicle]);
 
-        tunnel = new WindTunnel({50.f, 5.f, 0.f}, {300.f, 0.f, 300.f});
+        tunnel = new WindTunnel({50.f, 5.f, 100.f}, {0.f, 0.f, -300.f});
     }
 
     void update(double dt) override
     {
+        cameraMan->setTarget(vehicles[selectedVehicle]);
         cameraMan->update(dt);
 
-        car->update(dt);
+        for (Vehicle* v : vehicles) v->update(dt);
 
         tunnel->update(dt);
+
+        Vehicle* car = vehicles[selectedVehicle];
 
         if (Input::get().isKeyDown('i')) car->setThrottlePos(physx::PxMin(1.f, car->getThrottlePos() + (float)dt));
         else car->setThrottlePos(physx::PxMax(0.f, car->getThrottlePos() - (float)dt*2));
 
         if (Input::get().isKeyDown('k')) car->brake(0.7f);
 
-        if (Input::get().isKeyDown('j')) car->setSteer(std::fmin(car->getSteer() + PxPi * dt, PxPi/7));
+        if (Input::get().isKeyDown('j')) 
+            car->setSteer(std::fmin(car->getSteer() + PxPi * dt, PxPi/7));
         else if (Input::get().isKeyDown('l')) car->setSteer(std::fmax(car->getSteer() - PxPi * dt, -PxPi/7));
         else car->setSteer(car->getSteer() * 0.8f * dt);
 
@@ -98,7 +328,8 @@ public:
             car->changeGear(gear);
         }
 
-        if (Input::get().isKeyDown(' ')) car->pullHandbrake(1.f);
+        if (Input::get().wasKeyJustPressed('w')) selectedVehicle = (selectedVehicle + 1) % vehicles.size();
+        if (Input::get().wasKeyJustPressed('q')) selectedVehicle = (selectedVehicle - 1) % vehicles.size();
     }
 
     void drawGui() override
@@ -106,24 +337,23 @@ public:
         ImGui::Begin("Proyecto Final");
         ImGui::Text("Settings for final project");
 
-        car->drawGui();
+        vehicles[selectedVehicle]->drawGui();
 
         ImGui::End();
     }
 
     void render() override
     {
-        Renderer::get().renderActor(floor, false, { 1.f, 1.f, 1.f, 1.f });
+        Renderer::get().renderMeshModel(ModelLibrary::get().getModel("Assets/Mapa.obj"), "Detailed", physx::PxTransform({0, 0, 0}), { 7.f, 7.f, 7.f });
         
-        car->render();
-        map->render();
+        for (Vehicle* v : vehicles) v->render();
         tunnel->render();
     }
 
     void cleanup() override
     {
-        delete car;
-        delete map;
+        for (Vehicle* v : vehicles) delete v;
+        vehicles.clear();
         delete cameraMan;
         delete tunnel;
 
@@ -131,11 +361,10 @@ public:
     }
 
 private:
-    Car* car;
+    int selectedVehicle = 0;
+    std::vector<Vehicle*> vehicles;
 
     physx::PxMaterial* floorMat;
-    physx::PxRigidStatic* floor;
-    Map* map;
 
     CameraMan* cameraMan;
 

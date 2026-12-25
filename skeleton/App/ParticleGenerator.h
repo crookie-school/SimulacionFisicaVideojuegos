@@ -78,6 +78,7 @@ struct ParticleGenerationConfig {
 class ParticleGenerator
 {
 public:
+	ParticleGenerator(){}
 	ParticleGenerator(int emissionRate, const ParticleGenerationConfig& model, std::function<float(std::mt19937&)> dist = std::uniform_real_distribution<float>(-1, 1))
 		: _emissionRate(emissionRate), _acc(0), _mt(std::random_device{}()), _config(model), _dist(dist), _isEmitting(true)
 	{

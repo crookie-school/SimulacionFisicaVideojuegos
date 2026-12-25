@@ -43,6 +43,7 @@ struct WheelDesc
 class Wheel
 {
 public:
+	Wheel(){}
 	Wheel(PxRigidDynamic* vehicleBody, const WheelDesc& desc);
 
 	void setMountPoint(physx::PxVec3 mount) { mountPoint = mount; }

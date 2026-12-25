@@ -19,11 +19,11 @@ Wheel::Wheel(PxRigidDynamic* vehicleBody, const WheelDesc& desc) :
 	wheelMass(desc.wheelMass),
 	wheelInertia(0.5f * desc.wheelMass * desc.wheelRadius * desc.wheelRadius),
 	smokeSys(),
-	smokeGen(20, ParticleGenerationConfig{
+	smokeGen(0, ParticleGenerationConfig{
 			1.f, 0.f,
 			{0, 0, 0}, {1, 0, 1},
 			GeneratorShape::Point, GeneratorVelType::Independent,
-			{0, 5, 0}, {1, 1, 1}, 0, 0,
+			{0, 1, 0}, {0.5, 0.5, 0.5}, 0, 0,
 			2.f, 0.5f,
 			0.7f, 0.f,
 			{1.f, 1.f, 1.f, 1.f}, {0.1f, 0.1f, 0.15f, 0.f},
@@ -60,7 +60,9 @@ void Wheel::updateSmoke(float dt)
 	smokeSys.update(dt);
 	if (isGrounded && 
 		(physx::PxAbs(slipAngle) > 0.7f || 
-		physx::PxAbs(slipRatio) > 0.9f)) {
+		 slipRatio <= -1.0f ||
+		 slipRatio > 2.f
+			)) {
 		smokeGen.setPosition(origin);
 		smokeGen.generate(smokeSys, 1);
 	}

@@ -408,16 +408,13 @@ void Renderer::setupDefaultRenderState()
 	glClearColor(0.3f, 0.4f, 0.5f, 1.0);
 	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_COLOR_MATERIAL);
-	//glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	//glBlendFunc(GL_ZERO, GL_SRC_COLOR);
-	//glEnable(GL_BLEND);
 
 	// Setup lighting
 	glEnable(GL_LIGHTING);
-	PxReal ambientColor[] = { 0.0f, 0.1f, 0.2f, 0.0f };
-	PxReal diffuseColor[] = { 1.0f, 1.0f, 1.0f, 0.0f };
-	PxReal specularColor[] = { 0.0f, 0.0f, 0.0f, 0.0f };
-	PxReal position[] = { 100.0f, 100.0f, 400.0f, 1.0f };
+	PxReal ambientColor[] = { 0.4f, 0.4f, 0.4f, 1.0f };
+	PxReal diffuseColor[] = { 1.0f, 1.0f, 0.6f, 1.0f };
+	PxReal specularColor[] = { 1.0f, 1.0f, 0.7f, 1.0f };
+	PxReal position[] = { 100.0f, 400.0f, 100.0f, 1.0f };
 	glLightfv(GL_LIGHT0, GL_AMBIENT, ambientColor);
 	glLightfv(GL_LIGHT0, GL_DIFFUSE, diffuseColor);
 	glLightfv(GL_LIGHT0, GL_SPECULAR, specularColor);
