@@ -1,14 +1,14 @@
 #include "Vehicle.h"
 #include "../../Framework/Resources/ModelLibrary.h"
 
-Vehicle::Vehicle(const physx::PxVec3& spawnPosition, const VehicleDesc& carDesc) :
-    carBody(Physics::get().createDynamicRigidbody(physx::PxTransform(spawnPosition))),
-    engine(carDesc.engine),
-    carFrontArea(carDesc.bodySize.x* carDesc.bodySize.y),
-    carMeshName(carDesc.mesh),
-    meshOffset(carDesc.meshOffset),
+Vehicle::Vehicle(const physx::PxVec3& spawnPosition, const VehicleDesc& vehicleDesc) :
+    body(Physics::get().createDynamicRigidbody(physx::PxTransform(spawnPosition))),
+    engine(vehicleDesc.engine),
+    carFrontArea(vehicleDesc.bodySize.x* vehicleDesc.bodySize.y),
+    carMeshName(vehicleDesc.mesh),
+    meshOffset(vehicleDesc.meshOffset),
     sparkGen(0, ParticleGenerationConfig{
-            1.f, 0.f,
+            0.1f, 0.05f,
             {0, 0, 0}, {0.5, 0.5, 0.5},
             GeneratorShape::Sphere, GeneratorVelType::Radial,
             {0, 0, 0}, {0, 0, 0}, 5, 1,
@@ -20,26 +20,27 @@ Vehicle::Vehicle(const physx::PxVec3& spawnPosition, const VehicleDesc& carDesc)
     sparkGravity({0.f, -9.8f, 0.f})
 {
     // Montamos las ruedas
-    wheels.resize(carDesc.wheels.size());
-    for (int i = 0; i < carDesc.wheels.size(); ++i)
+    wheels.resize(vehicleDesc.wheels.size());
+    for (int i = 0; i < vehicleDesc.wheels.size(); ++i)
     {
-        wheels[i] = Wheel(carBody, carDesc.wheels[i]);
-        if (carDesc.wheelFlags[i] & DRIVE_WHEEL) engine.attachWheel(&wheels[i]);
-        if (carDesc.wheelFlags[i] & STEER_WHEEL) steerWheels.push_back(&wheels[i]);
-        if (carDesc.wheelFlags[i] & BRAKE_WHEEL) brakeWheels.push_back(&wheels[i]);
+        wheels[i] = Wheel(body, vehicleDesc.wheels[i]);
+        if (vehicleDesc.wheelFlags[i] & DRIVE_WHEEL) engine.attachWheel(&wheels[i]);
+        if (vehicleDesc.wheelFlags[i] & STEER_WHEEL) steerWheels.push_back(&wheels[i]);
+        if (vehicleDesc.wheelFlags[i] & BRAKE_WHEEL) brakeWheels.push_back(&wheels[i]);
     }
 
     // Creamos el cuerpo fisico del coche
     physx::PxMaterial* carMat = Physics::get().createMaterial(0.5, 0.5, 0.5);
-    physx::PxShape* cube = Physics::get().createShape(physx::PxBoxGeometry(carDesc.bodySize / 2.f), carMat);
+    physx::PxShape* cube = Physics::get().createShape(physx::PxBoxGeometry(vehicleDesc.bodySize / 2.f), carMat);
     cube->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, false);
-    carBody->attachShape(*cube);
+    body->attachShape(*cube);
     cube->release();
 
-    carBody->setMass(carDesc.mass);
-    carBody->setMassSpaceInertiaTensor(carDesc.inertiaTensor);
+    body->setMass(vehicleDesc.mass);
+    body->setMassSpaceInertiaTensor(vehicleDesc.inertiaTensor);
 
-    Physics::get().addActorCollisionListener(carBody, [this](physx::PxActor* other, physx::PxVec3 point)
+    // Escuchamos las colisiones del cuerpo del vehiculo para producir chispas
+    Physics::get().addActorCollisionListener(body, [this](physx::PxActor* other, physx::PxVec3 point)
         {
             sparkGen.setPosition(point);
             sparkGen.generate(sparkSys, 30);
@@ -49,9 +50,9 @@ Vehicle::Vehicle(const physx::PxVec3& spawnPosition, const VehicleDesc& carDesc)
 void Vehicle::update(float dt)
 {
     // Calculamos la resistencia con el aire
-    const physx::PxVec3 carVel = carBody->getLinearVelocity();
+    const physx::PxVec3 carVel = body->getLinearVelocity();
     const float airRestistance = 0.5 * 0.3f * carFrontArea * 1.29f;
-    carBody->addForce(-airRestistance * carVel * carVel.magnitude());
+    body->addForce(-airRestistance * carVel * carVel.magnitude());
 
     // Actualizamos el motor
     engine.update(dt);
@@ -59,19 +60,19 @@ void Vehicle::update(float dt)
     // Actualizamos cada rueda
     for (Wheel& w : wheels) w.update(dt);
 
+    // Actualizamos las chispas
     for (Particle* p : sparkSys)
         sparkGravity.updateForce(p, dt);
-
     sparkSys.update(dt);
 }
 
 void Vehicle::render()
 {
-    if(drawBodyCollider) Renderer::get().renderActor(carBody, false, {color.x, color.y, color.z, 0.1f});
+    if(drawBodyCollider) Renderer::get().renderActor(body, false, {color.x, color.y, color.z, 0.1f});
 
     for (Wheel& w : wheels) w.render();
     
-    Renderer::get().renderMeshModel(ModelLibrary::get().getModel(carMeshName), "body", carBody->getGlobalPose() * PxTransform(meshOffset), { 1.f, 1.f, 1.f }, { color.x, color.y, color.z, 1.f});
+    Renderer::get().renderMeshModel(ModelLibrary::get().getModel(carMeshName), "body", body->getGlobalPose() * PxTransform(meshOffset), { 1.f, 1.f, 1.f }, { color.x, color.y, color.z, 1.f});
 
     for (Particle* p : sparkSys)
         p->render();
@@ -87,43 +88,43 @@ void Vehicle::drawGui()
 
     if (ImGui::Button("Reset car pos"))
     {
-        carBody->setGlobalPose(physx::PxTransform(physx::PxVec3(0.f, 5.f, 0.f)));
-        carBody->setLinearVelocity({ 0.f, 0.f, 0.f });
-        carBody->setAngularVelocity({ 0.f, 0.f, 0.f });
+        body->setGlobalPose(physx::PxTransform(physx::PxVec3(0.f, 5.f, 0.f)));
+        body->setLinearVelocity({ 0.f, 0.f, 0.f });
+        body->setAngularVelocity({ 0.f, 0.f, 0.f });
     }
 
-    float mass = carBody->getMass();
+    float mass = body->getMass();
     if (ImGui::SliderFloat("Mass", &mass, 200.f, 10000))
     {
-        physx::PxVec3 size = carBody->getWorldBounds().getDimensions();
-        physx::PxRigidBodyExt::setMassAndUpdateInertia(*carBody, mass);
+        physx::PxVec3 size = body->getWorldBounds().getDimensions();
+        physx::PxRigidBodyExt::setMassAndUpdateInertia(*body, mass);
     }
 
-    float throttle = engine.getThrottlePosition();
-    if (ImGui::VSliderFloat("##throttle", { 80, 150 }, &throttle, 0, 1, "%.2f\nThrottle"))
-        engine.setThrottlePosition(throttle);
-    ImGui::SameLine();
+    //float throttle = engine.getThrottlePosition();
+    //if (ImGui::VSliderFloat("##throttle", { 80, 150 }, &throttle, 0, 1, "%.2f\nThrottle"))
+    //    engine.setThrottlePosition(throttle);
+    //ImGui::SameLine();
 
-    static float brakes;
-    if (ImGui::VSliderFloat("##brake", { 80, 150 }, &brakes, 0, 1, "%.2f\nBrake"))
-    {
-        for (Wheel* w : brakeWheels) w->applyBrake(brakes);
-    }
-    ImGui::SameLine();
+    //static float brakes;
+    //if (ImGui::VSliderFloat("##brake", { 80, 150 }, &brakes, 0, 1, "%.2f\nBrake"))
+    //{
+    //    for (Wheel* w : brakeWheels) w->applyBrake(brakes);
+    //}
+    //ImGui::SameLine();
 
-    int gear = engine.getCurrentGear();
-    if (ImGui::VSliderInt("##gears", { 80, 150 }, &gear, 0, 6, "%d\nGear"))
-        engine.changeGear(gear);
+    //int gear = engine.getCurrentGear();
+    //if (ImGui::VSliderInt("##gears", { 80, 150 }, &gear, 0, engine.getAmountGears()-1, "%d\nGear"))
+    //    engine.changeGear(gear);
 
-    float steering = steerWheels[0]->getSteer();
-    if (ImGui::SliderFloat("Steering", &steering, -physx::PxPi / 4, physx::PxPi / 4))
-    {
-        for (Wheel* w : steerWheels) w->setSteer(steering);
-    }
+    //float steering = steerWheels[0]->getSteer();
+    //if (ImGui::SliderFloat("Steering", &steering, -physx::PxPi / 4, physx::PxPi / 4))
+    //{
+    //    for (Wheel* w : steerWheels) w->setSteer(steering);
+    //}
         
     ImGui::Begin("Car info");
-    float linVel = carBody->getLinearVelocity().magnitude() * 3.6f;
-    float angVel = carBody->getAngularVelocity().magnitude();
+    float linVel = body->getLinearVelocity().magnitude() * 3.6f;
+    float angVel = body->getAngularVelocity().magnitude();
     static std::vector<float> linVelocitySamples;
     static std::vector<float> angVelocitySamples;
     static double refresh_time = 0.0;

@@ -8,7 +8,6 @@
 #include <iostream>
 
 #include "../Vehicle/Vehicle.h"
-#include "../Map.h"
 #include "../CameraMan.h"
 
 #include "../WindTunnel.h"
@@ -19,12 +18,13 @@ class ProyectoFinal_Scene :
 public:
     using Scene::Scene;
 
+    // Crea un coche tipo sedan
     Vehicle* createSedan(const physx::PxVec3& pos)
     {
         Model& carModel = ModelLibrary::get().addModel("Assets/sedan-sports.obj");
         ModelLibrary::get().addModel("Assets/wheel-default.obj");
 
-        // Vehiculo
+        // Descripcion del vehiculo
         WheelDesc wheelDescFL;
         wheelDescFL.mountPoint = { 0.5f, -0.3f, 0.65f };
         wheelDescFL.forward = { 0.f, 0.f, 1.f };
@@ -79,12 +79,13 @@ public:
 
         return sedan;
     }
+    // Crea un coche de carreras
     Vehicle* createRaceCar(const physx::PxVec3& pos)
     {
         Model& carModel = ModelLibrary::get().addModel("Assets/race.obj");
         ModelLibrary::get().addModel("Assets/wheel-default.obj");
 
-        // Vehiculo
+        // Descripcion del coche de carreras
         WheelDesc wheelDescFL;
         wheelDescFL.mountPoint = { 0.5f, -0.1f, 0.65f };
         wheelDescFL.forward = { 0.f, 0.f, 1.f };
@@ -143,6 +144,7 @@ public:
 
         return raceCar;
     }
+    // Crea un tuk tuk
     Vehicle* createThreeWheeler(const physx::PxVec3& pos)
     {
         Model& carModel = ModelLibrary::get().addModel("Assets/Tuktuk.obj");
@@ -200,6 +202,7 @@ public:
 
         return threeWheeler;
     }
+    // Crea un tractor
     Vehicle* createTractor(const physx::PxVec3& pos)
     {
         Model& carModel = ModelLibrary::get().addModel("Assets/tractor.obj");
@@ -270,52 +273,65 @@ public:
 
     void init() override
     {
+        // Crea los coches disponibles
         vehicles.push_back(createTractor({0, 3, -10}));
         vehicles.push_back(createSedan({0, 3, 0}));
         vehicles.push_back(createThreeWheeler({ 0, 3, 10 }));
         vehicles.push_back(createRaceCar({ 0, 3, 20 }));
 
-        //map = new Map(5.f);
+        // Obtiene el modelo del mapa
         Model& mapModel = ModelLibrary::get().addModel("Assets/Mapa.obj");
+        // Crea el cuerpo del mapa
         physx::PxRigidStatic* body = Physics::get().createStaticRigidbody(physx::PxTransform({0, 0, 0}));
+        // Crea una malla de colisiones usando la version simplificada del modelo 3D
         physx::PxShape* collisionShape;
         physx::PxTriangleMeshGeometry triGeom;
         triGeom.triangleMesh = Physics::get().cookMesh(mapModel, "Plane");
         triGeom.scale = physx::PxMeshScale({ 7.f, 7.f, 7.f });
         floorMat = Physics::get().createMaterial(0.2, 0.2, 0.2);
+        // Usamos la malla de colisiones para definir las colisiones del mapa
         collisionShape = Physics::get().createShape(triGeom, floorMat);
         collisionShape->setFlag(physx::PxShapeFlag::eSCENE_QUERY_SHAPE, true);
         body->attachShape(*collisionShape);
         collisionShape->release();
 
+        // Creamos el camera manager
         cameraMan = new CameraMan(camera, 10.f, 2.f);
         camera->setEye({ 10.f, 10.f, 10.f });
         cameraMan->setTarget(vehicles[selectedVehicle]);
 
+        // Creamos el sistema de cajas y viento
         tunnel = new WindTunnel({50.f, 5.f, 100.f}, {0.f, 0.f, -300.f});
     }
 
     void update(double dt) override
     {
+        // Actualizamos la camara
         cameraMan->setTarget(vehicles[selectedVehicle]);
         cameraMan->update(dt);
 
+        // Actualizamos los vehiculos
         for (Vehicle* v : vehicles) v->update(dt);
 
+        // Actualizamos las cajas y el viento
         tunnel->update(dt);
 
+        // Aplicamos el input del usuario al coche actual
         Vehicle* car = vehicles[selectedVehicle];
-
+        // Gas (se aumenta y disminuye progresivamente)
         if (Input::get().isKeyDown('i')) car->setThrottlePos(physx::PxMin(1.f, car->getThrottlePos() + (float)dt));
         else car->setThrottlePos(physx::PxMax(0.f, car->getThrottlePos() - (float)dt*2));
 
+        // Freno
         if (Input::get().isKeyDown('k')) car->brake(0.7f);
 
+        // Direccion (Se hace progresivo para que no responda de forma muy brusca
         if (Input::get().isKeyDown('j')) 
             car->setSteer(std::fmin(car->getSteer() + PxPi * dt, PxPi/7));
         else if (Input::get().isKeyDown('l')) car->setSteer(std::fmax(car->getSteer() - PxPi * dt, -PxPi/7));
         else car->setSteer(car->getSteer() * 0.8f * dt);
 
+        // Cambio de marchas
         static int gear = 1;
         if (Input::get().wasKeyJustPressed('u'))
         {
@@ -324,12 +340,12 @@ public:
         }
         else if(Input::get().wasKeyJustPressed('o'))
         {
-            gear = std::min(++gear, 6);
+            gear = std::min(++gear, car->getAmountGears()-1);
             car->changeGear(gear);
         }
 
-        if (Input::get().wasKeyJustPressed('w')) selectedVehicle = (selectedVehicle + 1) % vehicles.size();
-        if (Input::get().wasKeyJustPressed('q')) selectedVehicle = (selectedVehicle - 1) % vehicles.size();
+        // Cambiamos el vehiculo actual
+        if (Input::get().wasKeyJustPressed('p')) selectedVehicle = (selectedVehicle + 1) % vehicles.size();
     }
 
     void drawGui() override
@@ -361,13 +377,13 @@ public:
     }
 
 private:
-    int selectedVehicle = 0;
-    std::vector<Vehicle*> vehicles;
+    int selectedVehicle = 0; // indice del vehiculo seleccionado en la tabla de vehiculos
+    std::vector<Vehicle*> vehicles; // vehiculos de la escena
 
-    physx::PxMaterial* floorMat;
+    physx::PxMaterial* floorMat; // material del suelo de la escena
 
-    CameraMan* cameraMan;
+    CameraMan* cameraMan; // camara
 
-    WindTunnel* tunnel;
+    WindTunnel* tunnel; // cajas y viento
 };
 

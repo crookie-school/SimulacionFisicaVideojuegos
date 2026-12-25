@@ -20,7 +20,7 @@
 	- rollResistanceCoeff: Resistencia al rodamiento de la rueda. (N/N) (Newtons de fuerza de resistencia por newtons de peso en la rueda)
 	- rollResistanceSpeedCoeff: Resistencia al rodamiento de la rueda en función de la velocidad. (Ns/Nm)
 	- tiresFrictionCoeff: Capacidad de producir fuerza del neumatico. (N/N) (Newtons de fuerza de agarre por newtons de peso en la rueda)
-	- brakeCoeff: Factor multiplicativo de la fuerza producida por los frenos.
+	- maxBrakeTorque: Torque maximo que son capaces de producir las ruedas (N*m)
 	- meshName: Nombre del mesh que representa la rueda.
 	- flipMesh: Invertir el mesh en el eje transversal al renderizar.
 */
@@ -75,57 +75,34 @@ private:
 	physx::PxVec3 getMountPointGlobal() const;
 	float pacejka(float D, float C, float B, float E, float x);
 
-	/* Variables del modelo fisico: (tecnicamente constantes aunque se puedan cambiar desde la GUI)
-		- vehicleBody: Referencia al cuerpo donde se engancha la rueda.
-		- mountPoint: Punto de montaje de la rueda en espacio local respecto del cuerpo. (m)
-		- forward: Direccion de rotacion de la rueda.
-		- wheelRadius: Radio de la rueda. (m)
-		- rollResistanceCoeff: Resistencia al rodamiento de la rueda. (N/N) (Newtons de fuerza de resistencia por newtons de peso en la rueda)
-		- rollResistanceSpeedCoeff: Resistencia al rodamiento de la rueda en función de la velocidad. (Ns/Nm)
-		- tiresFrictionCoeff: Capacidad de producir fuerza del neumatico. (N/N) (Newtons de fuerza de agarre por newtons de peso en la rueda)
-		- brakeCoeff: Factor multiplicativo de la fuerza producida por los frenos.
-		- suspRestLength: Longitud de reposo de la suspension de la rueda. (m)
-		- suspStiffness: Rigidez del muelle de la suspension. (N/m)
-		- suspDamping: Amortiguamiento de la suspension. (N*s/m)
-		
-		Valores que pueden cambiar en cada actualizacion:
-		- steer: Desviacion de la direccion en la que mira la rueda. (rad)
-		- suspLength: Longitud de la suspension tras la ultima actualizacion. (m)
-		- suspPrevCompression: Compresion de la suspension en la actualizacion anterior. (m)
-		- isGrounded: Indica si la rueda esta tocando el suelo tras la ultima actualizacion.
-		- longitudinalForce: Acumulador de fuerzas longitudinales en la actualizacion actual. (N)
-		- finalForceApplied: Fuerza maxima que el neumatico puede producir en esta actualizacion. (N)
-		- wheelLoad: Peso que cae del cuerpo sobre la rueda. (N)
-	*/
+	physx::PxRigidDynamic* vehicleBody; // Referencia al cuerpo donde se engancha la rueda.
+	physx::PxVec3 mountPoint; // Punto de montaje de la rueda en espacio local respecto del cuerpo. (m)
+	physx::PxVec3 forward; // Direccion de rotacion de la rueda.
+	float wheelRadius; // Radio de la rueda. (m)
+	float rollResistanceCoeff; // Resistencia al rodamiento de la rueda. (N/N) (Newtons de fuerza de resistencia por newtons de peso en la rueda)
+	float rollResistanceSpeedCoeff; // Resistencia al rodamiento de la rueda en función de la velocidad. (Ns/Nm)
+	float tiresFrictionCoeff; // Capacidad de producir fuerza del neumatico. (N/N) (Newtons de fuerza de agarre por newtons de peso en la rueda)
 
-	physx::PxRigidDynamic* vehicleBody;
-	physx::PxVec3 mountPoint;
-	physx::PxVec3 forward;
-	float wheelRadius;
-	float rollResistanceCoeff;
-	float rollResistanceSpeedCoeff;
-	float tiresFrictionCoeff;
+	float maxBrakeTorque; // Torque maximo que es capaz de producir el freno (N*m)
+	float brakeInput = 0.f; // Cuanto se esta pisando el pedal de freno
 
-	float maxBrakeTorque;
-	float brakeInput = 0.f;
+	float suspRestLength; // Longitud de reposo de la suspension de la rueda. (m)
+	float suspStiffness; // Rigidez del muelle de la suspension. (N / m)
+	float suspDamping; // Amortiguamiento de la suspension. (N*s/m)
 
-	float suspRestLength;
-	float suspStiffness;
-	float suspDamping;
+	float wheelMass; // Masa de la rueda (kg)
+	float wheelInertia; // Inercia de la rueda (kg * m^2)
+	float wheelRotation = 0.f; // Rotacion de la rueda (rad)
+	float wheelAngVel = 0.f; // Velocidad angular de la rueda (rad/s)
 
-	float wheelMass;
-	float wheelInertia;
-	float wheelRotation = 0.f; // rotacion total acumulada de la rueda (para dibujarla girando)
-	float wheelAngVel = 0.f;
+	float steer = 0.f; // Desviacion de la direccion en la que mira la rueda. (rad)
+	float suspLength; // Longitud de la suspension tras la ultima actualizacion. (m)
+	float suspPrevCompression = 0.f; // Compresion de la suspension en la actualizacion anterior. (m)
+	bool isGrounded = false; // Indica si la rueda esta tocando el suelo tras la ultima actualizacion.
 
-	float steer = 0.f;
-	float suspLength;
-	float suspPrevCompression = 0.f;
-	bool isGrounded = false;
-
-	float accDriveTorque = 0.f;
-	float finalForceApplied = 0.f;
-	float wheelLoad = 0.f;
+	float accDriveTorque = 0.f; // Torque producido por el motor en el frame actual (N*m)
+	float finalForceApplied = 0.f; // Fuerza producida por el neumatico en este frame. (N)
+	float wheelLoad = 0.f; // Peso que cae del cuerpo sobre la rueda. (N)
 
 	float slipRatio = 0.f;
 	float slipAngle = 0.f;

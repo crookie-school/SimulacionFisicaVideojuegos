@@ -38,6 +38,7 @@ public:
 	float getThrottlePosition() const { return throttlePosition; }
 
 	int getCurrentGear() const { return currentGear; }
+	int getAmountGears() const { return gears.size(); }
 	void changeGear(int gear)
 	{
 		assert(gear >= 0 && gear < gears.size());
@@ -52,31 +53,18 @@ private:
 
 	float getTorqueFromRPM(float rpm);
 
-	/*
-		Variables del modelo del motor: (constantes)
-		- differentialRatio: ratio del diferencial. (N/N)
-		- transmissionEficciency: cantidad de fuerza perdida por la transmision. (N/N)
-		- idleRPM: RPM base del motor (cuando no se le inyecta combustible). (RPM)
-		- gears: vector con los ratios de cada cambio. (N/N)
-		- RPMtoTorqueCurve: vector con los puntos de la grafica del torque.
-			- Cada punto es un par <RPM, torque> que dice el torque que puede producir el motor dado un cierto RPM.
-			- Cada punto se interpola linealmente.
-		- wheelsAttached: vector con referencias a las ruedas que reciben torque del motor.
+	float differentialRatio; // ratio del diferencial. (N/N)
+	float transmissionEfficieny; // cantidad de fuerza perdida por la transmision. (N/N)
+	float idleRPM; // RPM base del motor (cuando no se le inyecta combustible). (RPM)
+	std::vector<float> gears; // tabla con los ratios de cada cambio. (N/N)
+	std::vector<std::pair<float, float>> RPMtoTorqueCurve; // vector con los puntos de la grafica del torque.
+	//																- Cada punto es un par <RPM, torque> que dice el torque que puede producir el motor dado un cierto RPM.
+	//																- Cada punto se interpola linealmente.
 
-		Variables que pueden cambiar en cada actualizacion:
-		- throttlePosition: Posicion del pedal del acelerador (0 - 1)
-		- currRPM: RPM actuales del motor (RPM)
-		- currentGear: Marcha actual del motor. (indice al vector de cambios)
-	*/
-	float differentialRatio;
-	float transmissionEfficieny;
-	float idleRPM;
-	std::vector<float> gears;
-	std::vector<std::pair<float, float>> RPMtoTorqueCurve;
-	std::vector<Wheel*> wheelsAttached;
+	std::vector<Wheel*> wheelsAttached; // vector con referencias a las ruedas que reciben torque del motor.
 
-	float throttlePosition = 0.f;
-	float currRPM = 0.f;
-	int currentGear = 0;
+	float throttlePosition = 0.f; // Posicion del pedal del acelerador(0 - 1)
+	float currRPM = 0.f; // RPM actuales del motor(RPM)
+	int currentGear = 0; // Marcha actual del motor. (indice al vector de cambios)
 };
 

@@ -75,7 +75,6 @@
     <ClInclude Include="Framework\Resources\tiny_obj_loader.h" />
     <ClInclude Include="Framework\Resources\Model.h" />
     <ClInclude Include="Framework\Resources\Texture.h" />
-    <ClInclude Include="App\Map.h" />
     <ClInclude Include="App\Scenes\EscenaSolidosRigidos.h" />
     <ClInclude Include="App\Scenes\EjerciciosCuaterniones.h" />
     <ClInclude Include="App\Practica5\SolidoRigido.h" />

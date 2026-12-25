@@ -18,9 +18,8 @@ Wheel::Wheel(PxRigidDynamic* vehicleBody, const WheelDesc& desc) :
 	flipMesh(desc.flipMesh),
 	wheelMass(desc.wheelMass),
 	wheelInertia(0.5f * desc.wheelMass * desc.wheelRadius * desc.wheelRadius),
-	smokeSys(),
 	smokeGen(0, ParticleGenerationConfig{
-			1.f, 0.f,
+			0.2f, 0.1f,
 			{0, 0, 0}, {1, 0, 1},
 			GeneratorShape::Point, GeneratorVelType::Independent,
 			{0, 1, 0}, {0.5, 0.5, 0.5}, 0, 0,
@@ -57,7 +56,10 @@ void Wheel::updateSmoke(float dt)
 {
 	const physx::PxVec3 origin = getMountPointGlobal();
 
+	// Actualizamos el sistema de humo
 	smokeSys.update(dt);
+
+	// Comprobamos si se cumplen las condiciones para producir mas humo
 	if (isGrounded && 
 		(physx::PxAbs(slipAngle) > 0.7f || 
 		 slipRatio <= -1.0f ||
@@ -101,12 +103,15 @@ void Wheel::updateTireModel(float dt)
 	const float brakeStep = (maxBrakeTorque * brakeInput) * (dt/steps) / wheelInertia;
 	for (int i = 0; i < steps; ++i)
 	{
+		// Calculamos la fuerza longitudinal producida en la rueda en este subpaso
 		float stepSlipRatio = (nextWheelAngVel * wheelRadius - fwdLinearSpeed) / refSpeed;
 		if (physx::PxAbs(stepSlipRatio) < 0.08f) stepSlipRatio = 0;
 		const float stepForce = pacejka(D, C, B, E, stepSlipRatio);
 
+		// Integramos la velocidad angular con el torque del motor y la fuerza del neumatico
 		nextWheelAngVel += (dt / steps) * (accDriveTorque - stepForce * wheelRadius) / wheelInertia;
 
+		// Reducimos la velocidad angular con la fuerza de frenado
 		nextWheelAngVel = PxAbs(nextWheelAngVel) <= brakeStep ? 0.f : nextWheelAngVel - PxSign(nextWheelAngVel) * brakeStep;
 
 		longitudinalStrength += stepForce;
@@ -119,17 +124,20 @@ void Wheel::updateTireModel(float dt)
 	wheelRotation = std::fmod(wheelRotation, physx::PxTwoPi);
 
 	// Calculamos la resistencia al rodamiento (resistencia al movimiento de frente)
-	const float crr = rollResistanceCoeff + rollResistanceSpeedCoeff * linearVelocityAtWheel.magnitude();
+	const float crr = rollResistanceCoeff + rollResistanceSpeedCoeff * fwdLinearSpeed;
 	const float rollResStrength = -crr * wheelLoad * physx::PxClamp(fwdLinearSpeed, -1.f, 1.f);
 
 	// Aplicamos las fuerzas
 	physx::PxVec3 totalForce = wheelFwdDir * (longitudinalStrength + rollResStrength) + wheelSideDir * sideStrength;
 	finalForceApplied = totalForce.magnitude();
+
+	// Clampeamos la fuerza para que no pueda exceder el limite de agarre
 	if (finalForceApplied > tiresFrictionCoeff * wheelLoad)
 		totalForce = totalForce.getNormalized() * D;
 
 	physx::PxRigidBodyExt::addForceAtPos(*vehicleBody, totalForce, origin);
 
+	// Consumimos el torque y el frenado de este frame
 	accDriveTorque = 0;
 	brakeInput = 0;
 }
@@ -144,10 +152,10 @@ void Wheel::updateSuspension(float dt)
 	isGrounded = Physics::get().raycast(origin, { 0.f, -1.f, 0.f }, raycastLenth, hitData);
 
 	// Si el rayo no ha contactado con el suelo la rueda esta en el aire no hacemos nada
-	if (!isGrounded)
-	{
+	if (!isGrounded){
 		wheelLoad = 0;
 		suspLength = suspRestLength;
+		suspPrevCompression = 0;
 		return;
 	}
 
@@ -256,5 +264,6 @@ physx::PxVec3 Wheel::getMountPointGlobal() const
 
 float Wheel::pacejka(float D, float C, float B, float E, float x)
 {
+	// Calcula la formula magica de pacejka
 	return D * physx::PxSin(C * physx::PxAtan(B*x - E*(B*x - physx::PxAtan(B*x))));
 }
