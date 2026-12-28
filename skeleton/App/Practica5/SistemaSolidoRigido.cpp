@@ -112,7 +112,7 @@ void SistemaSolidoRigido::generadorSR()
 	Vector3D vel = _velocidadMedia + Vector3D(gauss(_rng), gauss(_rng), gauss(_rng));
 	PxVec4 color(0.2f, 0.6f, 1.0f, 1.0f);
 
-	SolidoRigido* nuevo = crearCajaDinamica(PxTransform(pos), Vector3D(1.0f, 1.0f, 1.0f), _densidad, color, 15.0f);
+	SolidoRigido* nuevo = crearCajaDinamica(PxTransform(pos), Vector3D(1.0f, 1.0f, 1.0f), _densidad, color, 5.0f);
 	nuevo->comprobarDinamico()->setLinearVelocity(vel);
 
 	agregar(nuevo);

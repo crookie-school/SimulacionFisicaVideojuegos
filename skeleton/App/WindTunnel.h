@@ -7,7 +7,7 @@ class WindTunnel
 {
 public:
 	WindTunnel(const physx::PxVec3& pos, const physx::PxVec3& wind) :
-		sisSR(pos, 0.3),
+		sisSR(pos, 1.f),
 		windDir(wind.getNormalized())
 	{
 		ModelLibrary::get().addModel("Assets/Caja.obj");
